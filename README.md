@@ -162,6 +162,24 @@ Tests: `./scripts/run_tests.sh` (the worker; the relay and module are tested in 
 
 </details>
 
+## Optional tenant watcher
+
+The original `jarvis-ask-watcher.service` and `setup.sh` remain the default installation. An operator who has provisioned tenant users and the per-instance relay layout can stage a separate watcher for each tenant. This is a manual deployment path; `setup.sh` does not invoke it.
+
+With `JARVIS_RELAY_ROOT` set, the watcher reads `<root>/<instance>/ask_queue`, writes `<root>/<instance>/ask_result`, and stores `ask_sessions_<instance>.enc` and `.session_key_<instance>` in that result directory. `JARVIS_WATCHER_INSTANCES` is a comma-separated list of instance names served by this process. Names must match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` and cannot be `_state`. A request whose `instance_id` differs from its queue's instance is rejected. The relay's `relay-instance ensure` must create the directories first; the watcher never creates or changes their permissions. The watcher unit uses `UMask=0007`, and its result and session files are mode `0660` for the relay group. The key remains inaccessible to other users.
+
+`JARVIS_CLAUDE_CONFIG_DIR` sends every instance in that watcher to the tenant's existing Claude login, normally `<tenant-home>/.claude-bridge`. `CLAUDE_BIN` selects the tenant's Claude CLI. With these variables unset, the existing shared queues, account selection and file modes remain in use.
+
+The Telegram actions MCP reads `JARVIS_RELAY_URL` (default `http://127.0.0.1:9092`) and `JARVIS_RELAY_TOKEN` from the worker environment. The worker passes `INSTANCE_ID`, `CHAT_ID`, `REQUESTER_ID`, `JARVIS_RELAY_REQUEST_ID`, `JARVIS_LANGUAGE`, and, when supplied, `TOPIC_ID` and `EXCLUDE_MSG_ID` to `claude -p` and its MCP subprocess. In tenant mode it removes the legacy `JARVIS_RELAY_TOKENS_JSON` map before launching Claude, so that subprocess gets only this tenant's token. `JARVIS_STATE_DIR` and `JARVIS_RELAY_ROOT` are not read by the MCP script itself. Use an environment file containing only the tenant's token; do not add the shared token map. The relay must be reachable from the tenant's network policy.
+
+For a manual deployment, first stage the per-instance relay and call `relay-instance ensure <instance> <tenant-id>` as described in telegram-ai-core. Then run `install-tenant-watcher.sh <tenant-id> <instance>` as root during the deployment window. The script copies the watcher, neutral persona templates, and the core Telegram actions MCP script to root-owned `/opt/telegram-ai/claude-ask` (directories and executable code `0755`; files are not tenant-writable). It writes a tenant-owned `0600` environment template only if absent and prints the remaining unit installation commands. It does not install or start a unit. Review `jarvis-ask.env.example`, set the tenant's own token, owner details, Claude CLI and config directory, and install `jarvis-ask-watcher@.service` plus either `systemd/member.conf.example` or `systemd/admin.conf.example` as an instance drop-in. The admin drop-in sets `Slice=ai-admins.slice`; the member uses `ai-tenants-%i.slice`. Set the role's `Group=` in the drop-in. The unit has `NoNewPrivileges=yes`, `PrivateTmp=yes`, and read/write access only to the tenant home and relay root mount; filesystem ownership restricts it to that tenant's instance leaves.
+
+The copied worker and MCP script use `/opt/telegram-ai/relay/.venv/bin/python`, the core relay's installed venv, because it already provides `cryptography` and `mcp`. The tenant must be able to read and execute this root-owned venv. The watcher does not load code from anyone else's workspace. Review and install only after that venv and the tenant Claude CLI are available.
+
+To preserve `.ask` conversations, run `tools/migrate_ask_sessions.py --instance <instance> --tenant-id <tenant-id> --old-config-dir <old-claude-config> --old-sessions-dir <old-watcher-sessions> --relay-root <relay-root>` first. The default is a read-only dry run. Add `--execute` as root to copy the old `projects/-tmp/*.jsonl` files and matching sidecar directories into the tenant's `.claude-bridge/projects/-tmp/`, and the encrypted map/key into the instance's `ask_result`. The script checks size and SHA-256 after each copy and verifies every mapped session has a target `.jsonl`. It refuses existing target files unless `--force` is supplied. The source is kept intact. Use the primary instance's old Claude config for the first account and `accounts/<instance>` for a secondary account.
+
+After verification, an operator can switch back to the original worker with one command: `systemctl stop jarvis-ask-watcher@<tenant-id>.service && systemctl start jarvis-ask-watcher.service`. Keep the old config and session files for this rollback. Do not switch while an `.ask` turn is running.
+
 ## License
 
 MIT, Copyright (c) 2026 maleon17.

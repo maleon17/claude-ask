@@ -112,8 +112,53 @@ def _state_dir(env_name, leaf):
     return path
 
 
-QUEUE_DIR = _state_dir("CLAUDE_JARVIS_ASK_QUEUE", "ask_queue")
-RESULT_DIR = _state_dir("CLAUDE_JARVIS_ASK_RESULT", "ask_result")
+RELAY_ROOT = os.environ.get("JARVIS_RELAY_ROOT")
+_INSTANCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+
+
+def _valid_instance(value):
+    return isinstance(value, str) and value != "_state" and bool(_INSTANCE_RE.fullmatch(value))
+
+
+if RELAY_ROOT:
+    RELAY_ROOT = os.path.abspath(os.path.expanduser(RELAY_ROOT))
+    WATCHER_INSTANCES = tuple(x.strip() for x in os.environ.get("JARVIS_WATCHER_INSTANCES", "").split(","))
+    if not WATCHER_INSTANCES or any(not _valid_instance(x) for x in WATCHER_INSTANCES) or len(set(WATCHER_INSTANCES)) != len(WATCHER_INSTANCES):
+        raise ValueError("JARVIS_WATCHER_INSTANCES must contain distinct valid instance names")
+    QUEUE_DIR = RESULT_DIR = None
+else:
+    WATCHER_INSTANCES = ()
+    QUEUE_DIR = _state_dir("CLAUDE_JARVIS_ASK_QUEUE", "ask_queue")
+    RESULT_DIR = _state_dir("CLAUDE_JARVIS_ASK_RESULT", "ask_result")
+
+
+def _instance_dir(instance_id, leaf):
+    if not RELAY_ROOT:
+        return QUEUE_DIR if leaf == "ask_queue" else RESULT_DIR
+    if not _valid_instance(instance_id) or instance_id not in WATCHER_INSTANCES:
+        raise ValueError("instance is not served by this watcher")
+    return os.path.join(RELAY_ROOT, instance_id, leaf)
+
+
+def _queue_sources():
+    return WATCHER_INSTANCES if RELAY_ROOT else (None,)
+
+
+def _request_instance(data, source_instance):
+    if RELAY_ROOT and data.get("instance_id") != source_instance:
+        raise ValueError("request instance does not match its queue")
+    return data.get("instance_id") or DEFAULT_INSTANCE
+
+
+def _file_mode(path):
+    if RELAY_ROOT:
+        os.chmod(path, 0o660)
+
+
+def _request_key(req_id, instance_id):
+    return (instance_id, req_id) if RELAY_ROOT else req_id
+
+
 SESSIONS_LOCK = threading.Lock()
 # A persisted chat session may only have one live `claude --resume` owner.
 # The global semaphore caps box-wide load, but does not stop two rapid .ask
@@ -154,7 +199,8 @@ DEFAULT_INSTANCE = os.environ.get("CLAUDE_JARVIS_PRIMARY_INSTANCE", "default")
 # actual conversation text) lives in Claude Code's own ~/.claude/projects/
 # storage regardless, untouched by any of this.
 def _key_file(instance_id: str) -> str:
-    return os.path.join(_SESSIONS_DIR, f".session_key_{instance_id or DEFAULT_INSTANCE}")
+    directory = _instance_dir(instance_id or DEFAULT_INSTANCE, "ask_result") if RELAY_ROOT else _SESSIONS_DIR
+    return os.path.join(directory, f".session_key_{instance_id or DEFAULT_INSTANCE}")
 
 
 def _get_key(instance_id: str) -> bytes:
@@ -165,7 +211,7 @@ def _get_key(instance_id: str) -> bytes:
     key = Fernet.generate_key()
     with open(path, "wb") as f:
         f.write(key)
-    os.chmod(path, 0o600)
+    os.chmod(path, 0o660 if RELAY_ROOT else 0o600)
     return key
 
 
@@ -193,7 +239,8 @@ def _sessions_file(instance_id: str) -> str:
     # necessary, just avoided a one-time rename. Fixed 2026-08-04 per the
     # owner: no reason for one instance to look structurally special when
     # nothing about the actual design requires it.
-    return os.path.join(_SESSIONS_DIR, f"ask_sessions_{instance_id or DEFAULT_INSTANCE}.enc")
+    directory = _instance_dir(instance_id or DEFAULT_INSTANCE, "ask_result") if RELAY_ROOT else _SESSIONS_DIR
+    return os.path.join(directory, f"ask_sessions_{instance_id or DEFAULT_INSTANCE}.enc")
 
 
 def _migrate_legacy_sessions():
@@ -206,6 +253,8 @@ def _migrate_legacy_sessions():
        is, and .session_key_andrey was already named correctly (_key_file
        always used `instance_id or DEFAULT_INSTANCE`, never had the bare-
        filename special case the session file itself did)."""
+    if RELAY_ROOT:
+        return
     target = _sessions_file(DEFAULT_INSTANCE)
     if os.path.exists(target):
         return
@@ -261,6 +310,9 @@ _ACCOUNTS_DIR = os.path.join(_SESSIONS_DIR, "accounts")
 
 
 def _config_dir(instance_id: str):
+    override = os.environ.get("JARVIS_CLAUDE_CONFIG_DIR")
+    if override:
+        return override
     if not instance_id or instance_id == DEFAULT_INSTANCE:
         return None
     path = os.path.join(_ACCOUNTS_DIR, instance_id)
@@ -530,7 +582,7 @@ def _write_sessions(instance_id: str, sessions: dict):
     path = _sessions_file(instance_id)
     with open(path, "wb") as f:
         f.write(_encrypt(instance_id, sessions))
-    os.chmod(path, 0o600)
+    os.chmod(path, 0o660 if RELAY_ROOT else 0o600)
 
 
 def get_session_id(instance_id: str, chat_id: str):
@@ -627,8 +679,14 @@ def run_claude_streaming(
     # limited to the case that already works: a thought immediately
     # followed by a tool call.
     env = None
-    if config_dir or mcp_config:
+    if config_dir or mcp_config or RELAY_ROOT:
         env = os.environ.copy()
+        if RELAY_ROOT:
+            # The static legacy token map may contain credentials for other
+            # instances; only the tenant's single token reaches Claude/MCP.
+            env.pop("JARVIS_RELAY_TOKENS_JSON", None)
+            if not env.get("JARVIS_RELAY_TOKEN"):
+                raise ValueError("JARVIS_RELAY_TOKEN is required in per-instance mode")
         if config_dir:
             env["CLAUDE_CONFIG_DIR"] = config_dir
         if mcp_config:
@@ -661,9 +719,9 @@ def run_claude_streaming(
         return "[[backend_error:claude_start]] " + _text("start_failed", language, error=e), [], session_id
     if request_id:
         with _RUN_LOCK:
-            _RUNNING[request_id] = proc
-        if _cancel_requested(request_id):
-            _cancel_running(request_id)  # the marker arrived before the process existed
+            _RUNNING[_request_key(request_id, instance_id)] = proc
+        if _cancel_requested(request_id, instance_id):
+            _cancel_running(request_id, instance_id)  # marker arrived before process existed
 
     draft_thought = None
     draft_cmd_label = None
@@ -847,9 +905,9 @@ def run_claude_streaming(
             proc.kill()
         if request_id:
             with _RUN_LOCK:
-                _RUNNING.pop(request_id, None)
+                _RUNNING.pop(_request_key(request_id, instance_id), None)
 
-    if _cancel_requested(request_id):
+    if _cancel_requested(request_id, instance_id):
         # Whatever the killed process managed to print is not an answer.
         raise RequestCancelled()
 
@@ -910,8 +968,10 @@ def call_llm(
             return
         last_write[0] = now
         try:
-            with open(os.path.join(RESULT_DIR, f"{req_id}.json"), "w") as f:
+            progress_path = os.path.join(_instance_dir(instance_id, "ask_result"), f"{req_id}.json")
+            with open(progress_path, "w") as f:
                 json.dump({"done": False, "request_id": req_id, "progress": text}, f)
+            _file_mode(progress_path)
         except Exception:
             pass
 
@@ -945,13 +1005,15 @@ WORKER_CONCURRENCY = int(os.environ.get("CLAUDE_JARVIS_WORKER_CONCURRENCY", "5")
 
 def _atomic_json(path, data):
     directory = os.path.dirname(path) or "."
-    os.makedirs(directory, exist_ok=True)
+    if not RELAY_ROOT:
+        os.makedirs(directory, exist_ok=True)
     tmp = os.path.join(directory, f".tmp-{os.getpid()}-{time.time_ns()}")
     try:
         with open(tmp, "w", encoding="utf-8") as handle:
             json.dump(data, handle)
             handle.flush()
             os.fsync(handle.fileno())
+        _file_mode(tmp)
         os.replace(tmp, path)
         fd = os.open(directory, os.O_RDONLY)
         try:
@@ -983,17 +1045,17 @@ CANCEL_KILL_GRACE_S = 5
 CANCEL_MARKER_TTL_S = 600
 
 
-def _cancel_marker(req_id):
-    return os.path.join(QUEUE_DIR, f"{req_id}.cancel")
+def _cancel_marker(req_id, instance_id=None):
+    return os.path.join(_instance_dir(instance_id, "ask_queue"), f"{req_id}.cancel")
 
 
-def _cancel_requested(req_id):
+def _cancel_requested(req_id, instance_id=None):
     if not req_id:
         return False
     with _RUN_LOCK:
-        if req_id in _CANCELLED:
+        if _request_key(req_id, instance_id) in _CANCELLED:
             return True
-    return os.path.exists(_cancel_marker(req_id))
+    return os.path.exists(_cancel_marker(req_id, instance_id))
 
 
 def _signal_group(proc, sig):
@@ -1003,12 +1065,13 @@ def _signal_group(proc, sig):
         pass
 
 
-def _cancel_running(req_id):
+def _cancel_running(req_id, instance_id=None):
     """Stop a request's process if it is running; idempotent."""
+    key = _request_key(req_id, instance_id)
     with _RUN_LOCK:
-        first_time = req_id not in _CANCELLED
-        _CANCELLED.add(req_id)
-        proc = _RUNNING.get(req_id)
+        first_time = key not in _CANCELLED
+        _CANCELLED.add(key)
+        proc = _RUNNING.get(key)
     if proc is None or not first_time or proc.poll() is not None:
         return
     _signal_group(proc, signal.SIGTERM)
@@ -1022,11 +1085,11 @@ def _cancel_running(req_id):
     timer.start()
 
 
-def _forget_cancellation(req_id):
+def _forget_cancellation(req_id, instance_id=None):
     with _RUN_LOCK:
-        _CANCELLED.discard(req_id)
+        _CANCELLED.discard(_request_key(req_id, instance_id))
     try:
-        os.unlink(_cancel_marker(req_id))
+        os.unlink(_cancel_marker(req_id, instance_id))
     except FileNotFoundError:
         pass
 
@@ -1034,18 +1097,18 @@ def _forget_cancellation(req_id):
 def _scan_cancel_markers(now=None):
     """One pass of the cancel watcher: act on markers, drop abandoned ones."""
     now = time.time() if now is None else now
-    for fname in os.listdir(QUEUE_DIR):
-        if not fname.endswith(".cancel"):
-            continue
-        req_id = fname[:-len(".cancel")]
-        _cancel_running(req_id)
-        try:
-            # A marker nobody consumed (its request finished first, or never
-            # reached this worker) must not linger forever.
-            if now - os.path.getmtime(os.path.join(QUEUE_DIR, fname)) > CANCEL_MARKER_TTL_S:
-                _forget_cancellation(req_id)
-        except FileNotFoundError:
-            pass
+    for instance_id in _queue_sources():
+        queue_dir = _instance_dir(instance_id, "ask_queue")
+        for fname in os.listdir(queue_dir):
+            if not fname.endswith(".cancel"):
+                continue
+            req_id = fname[:-len(".cancel")]
+            _cancel_running(req_id, instance_id)
+            try:
+                if now - os.path.getmtime(os.path.join(queue_dir, fname)) > CANCEL_MARKER_TTL_S:
+                    _forget_cancellation(req_id, instance_id)
+            except FileNotFoundError:
+                pass
 
 
 def _cancel_watcher_loop():
@@ -1063,11 +1126,11 @@ def _process_request(
     owner_authorized: bool = False, chat_context: str = None, session_chat_id: str = None,
     language: str = None, restrict_builtin_tools: bool = False,
 ):
-    result_path = os.path.join(RESULT_DIR, f"{req_id}.json")
+    result_path = os.path.join(_instance_dir(instance_id, "ask_result"), f"{req_id}.json")
     cancelled_result = {"done": True, "request_id": req_id, "cancelled": True, "answer": "", "thoughts": []}
     with _CONCURRENCY:
         try:
-            if _cancel_requested(req_id):
+            if _cancel_requested(req_id, instance_id):
                 raise RequestCancelled()  # stopped while waiting for its turn
             print(f"[{instance_id}:{chat_id}:{mode}] Q: {question[:80]}...", flush=True)
             answer, thoughts = call_llm(
@@ -1088,7 +1151,7 @@ def _process_request(
             except Exception:
                 pass
         finally:
-            _forget_cancellation(req_id)
+            _forget_cancellation(req_id, instance_id)
 
 
 def _process_request_serialized(
@@ -1132,21 +1195,24 @@ def main():
 
     def consume():
         while True:
-            processing = pending.get()
+            processing, source_instance = pending.get()
+            req_id = os.path.basename(processing).split(".json", 1)[0]
             try:
                 with open(processing) as f:
                     data = json.load(f)
-                req_id = data.get("request_id", os.path.basename(processing).split(".json", 1)[0])
+                instance_id = _request_instance(data, source_instance)
+                if RELAY_ROOT and data.get("request_id", req_id) != req_id:
+                    raise ValueError("request id does not match its queue file")
+                req_id = data.get("request_id", req_id)
                 if data.get("question"):
                     _process_request_serialized(
                         req_id, data["question"], data.get("chat_id", "unknown"), data.get("mode", "chat"),
-                        data.get("instance_id") or DEFAULT_INSTANCE, data.get("topic_id"), data.get("message_id"),
+                        instance_id, data.get("topic_id"), data.get("message_id"),
                         data.get("requester_id"), data.get("owner_authorized", False), data.get("chat_context"),
                         data.get("session_chat_id"), data.get("language"),
                     )
             except Exception as exc:
-                req_id = os.path.basename(processing).split(".json", 1)[0]
-                _atomic_json(os.path.join(RESULT_DIR, f"{req_id}.json"), {
+                _atomic_json(os.path.join(_instance_dir(source_instance, "ask_result"), f"{req_id}.json"), {
                     "done": True, "request_id": req_id, "thoughts": [],
                     "answer": _text("queue_error", _queued_language(processing), error=exc),
                 })
@@ -1163,43 +1229,46 @@ def main():
         threading.Thread(target=consume, daemon=True).start()
     # An item already claimed by a prior process may have run an external
     # action. Do not replay it; make recovery visible to its poller.
-    for fname in os.listdir(QUEUE_DIR):
-        if fname.endswith(".json.processing"):
-            req_id = fname.split(".json.processing", 1)[0]
-            _atomic_json(os.path.join(RESULT_DIR, f"{req_id}.json"), {
-                "done": True, "request_id": req_id, "thoughts": [],
-                "answer": _text("restarted", _queued_language(os.path.join(QUEUE_DIR, fname))),
-            })
-            try:
-                os.unlink(os.path.join(QUEUE_DIR, fname))
-            except FileNotFoundError:
-                pass
+    for source_instance in _queue_sources():
+        queue_dir = _instance_dir(source_instance, "ask_queue")
+        result_dir = _instance_dir(source_instance, "ask_result")
+        for fname in os.listdir(queue_dir):
+            if fname.endswith(".json.processing"):
+                req_id = fname.split(".json.processing", 1)[0]
+                _atomic_json(os.path.join(result_dir, f"{req_id}.json"), {
+                    "done": True, "request_id": req_id, "thoughts": [],
+                    "answer": _text("restarted", _queued_language(os.path.join(queue_dir, fname))),
+                })
+                try:
+                    os.unlink(os.path.join(queue_dir, fname))
+                except FileNotFoundError:
+                    pass
     while True:
         try:
-            for fname in os.listdir(QUEUE_DIR):
-                if not fname.endswith(".json"):
-                    continue
-                path = os.path.join(QUEUE_DIR, fname)
-                try:
-                    with open(path) as f:
-                        data = json.load(f)
-                except Exception:
-                    continue
-                processing = path + ".processing"
-                try:
-                    os.replace(path, processing)
-                except FileNotFoundError:
-                    continue
-                with admitted_lock:
-                    if processing in admitted:
+            for source_instance in _queue_sources():
+                queue_dir = _instance_dir(source_instance, "ask_queue")
+                for fname in os.listdir(queue_dir):
+                    if not fname.endswith(".json"):
                         continue
+                    path = os.path.join(queue_dir, fname)
                     try:
-                        pending.put_nowait(processing)
-                        admitted.add(processing)
-                    except queue.Full:
-                        # Put it back for a later FIFO admission instead of
-                        # accumulating a daemon thread per request.
-                        os.replace(processing, path)
+                        with open(path) as f:
+                            json.load(f)
+                    except Exception:
+                        continue
+                    processing = path + ".processing"
+                    try:
+                        os.replace(path, processing)
+                    except FileNotFoundError:
+                        continue
+                    with admitted_lock:
+                        if processing in admitted:
+                            continue
+                        try:
+                            pending.put_nowait((processing, source_instance))
+                            admitted.add(processing)
+                        except queue.Full:
+                            os.replace(processing, path)
             time.sleep(1)
         except Exception as e:
             print(f"ERR: {e}", flush=True)

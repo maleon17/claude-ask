@@ -1,0 +1,7 @@
+# ClaudeAsk tenant watcher handoff
+
+The optional tenant watcher is staged from this repository with `install-tenant-watcher.sh <tenant-id> <instance>`. It copies the worker and Telegram actions MCP code to `/opt/telegram-ai/claude-ask`; the core relay venv at `/opt/telegram-ai/relay/.venv` supplies Python dependencies. It leaves systemd installation and activation to the operator. The legacy `setup.sh` and worker unit remain the public default.
+
+Before activation, provision the relay's instance directories, fill the private tenant environment file, install `jarvis-ask-watcher@.service` and a role drop-in, and run the migration tool in dry-run mode. The new worker needs `JARVIS_RELAY_ROOT`, `JARVIS_WATCHER_INSTANCES`, `JARVIS_CLAUDE_CONFIG_DIR`, `JARVIS_RELAY_TOKEN`, and a reachable `JARVIS_RELAY_URL`. Its `claude -p` and MCP subprocess receive only the tenant's relay token. The relay's `_state` and `_config` directories are outside the watcher's access.
+
+`tools/migrate_ask_sessions.py` copies Claude's `projects/-tmp` conversation files and the encrypted session map/key, verifies checksums and map references, and does not modify the source. `--execute` requires root; `--force` is required to overwrite existing target files. Run `./scripts/run_tests.sh` for hermetic worker tests before deployment. Rollback is `systemctl stop jarvis-ask-watcher@<tenant-id>.service && systemctl start jarvis-ask-watcher.service` after active turns complete.
