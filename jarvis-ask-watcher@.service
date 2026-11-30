@@ -1,0 +1,28 @@
+[Unit]
+Description=ClaudeAsk tenant watcher for %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=t%i
+# Set Group=aitenants or Group=aitenants-admin in a role drop-in.
+UMask=0007
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/ai-tenants/%i /var/lib/telegram-ai/relay
+Slice=ai-tenants-%i.slice
+Environment=JARVIS_RELAY_ROOT=/var/lib/telegram-ai/relay
+Environment=CLAUDE_JARVIS_MCP_CONFIG=/opt/telegram-ai/claude-ask/mcp_telegram_tools_config.json
+EnvironmentFile=-/srv/ai-tenants/%i/.private/jarvis-ask.env
+WorkingDirectory=/opt/telegram-ai/claude-ask
+ExecStart=/opt/telegram-ai/relay/.venv/bin/python -u /opt/telegram-ai/claude-ask/claude_watcher.py
+Restart=always
+RestartSec=3
+KillMode=control-group
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
