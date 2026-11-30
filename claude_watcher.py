@@ -55,6 +55,8 @@ Design choices made specifically to fix bugs the old system had:
 import base64
 import html
 import json
+from contextlib import contextmanager
+import stat
 import os
 import re
 import signal
@@ -343,7 +345,8 @@ PERSONA_DIR = os.environ.get(
     "JARVIS_PERSONA_DIR",
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "personas"),
 )
-_PERSONA_TEMPLATE = os.path.join(PERSONA_DIR, "default.md.example")
+_PERSONA_TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "personas") if RELAY_ROOT else PERSONA_DIR
+_PERSONA_TEMPLATE = os.path.join(_PERSONA_TEMPLATE_DIR, "default.md.example")
 _PERSONA_OWNER_NAME = os.environ.get("JARVIS_OWNER_NAME", "владелец")
 _PERSONA_OWNER_TG_ID = os.environ.get("JARVIS_OWNER_TG_ID", "")
 
@@ -446,7 +449,7 @@ def _persona_template(language):
     """The shipped template for a language: default.<lang>.md.example, else
     default.md.example (English)."""
     if language != "en":
-        localized = os.path.join(PERSONA_DIR, f"default.{language}.md.example")
+        localized = os.path.join(_PERSONA_TEMPLATE_DIR, f"default.{language}.md.example")
         if os.path.exists(localized):
             return localized
     return _PERSONA_TEMPLATE
@@ -462,10 +465,33 @@ def _fill_persona_placeholders(text):
                 .replace("{{OWNER_TG_ID}}", _PERSONA_OWNER_TG_ID))
 
 
-def persona_file(instance_id):
+def persona_file(instance_id, persona_dir=None):
     """Path to this instance's editable persona file (may not exist yet)."""
     safe = re.sub(r"[^A-Za-z0-9_.-]", "_", instance_id or DEFAULT_INSTANCE)
-    return os.path.join(PERSONA_DIR, safe + ".md")
+    return os.path.join(persona_dir or PERSONA_DIR, safe + ".md")
+
+
+@contextmanager
+def _persona_instance_dir(instance_id):
+    if not RELAY_ROOT:
+        yield PERSONA_DIR
+        return
+    if not _valid_instance(instance_id) or instance_id not in WATCHER_INSTANCES:
+        raise ValueError("instance is not served by this watcher")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    root = os.open(RELAY_ROOT, flags)
+    try:
+        instance = os.open(instance_id, flags, dir_fd=root)
+        try:
+            persona = os.open("personas", flags, dir_fd=instance)
+            try:
+                yield f"/proc/self/fd/{persona}"
+            finally:
+                os.close(persona)
+        finally:
+            os.close(instance)
+    finally:
+        os.close(root)
 
 
 _PERSONA_READ_CAP = 256 * 1024  # generous; a real persona is a few KB
@@ -474,8 +500,12 @@ _PERSONA_READ_CAP = 256 * 1024  # generous; a real persona is a few KB
 def _read_persona_file(path):
     """Read a persona file without following a symlink -- it must be a regular
     file, never a pointer elsewhere. Returns text, capped at _PERSONA_READ_CAP."""
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | (os.O_NONBLOCK if RELAY_ROOT else 0))
     with os.fdopen(fd, "r", encoding="utf-8") as fh:
+        if RELAY_ROOT:
+            st = os.fstat(fh.fileno())
+            if not stat.S_ISREG(st.st_mode) or st.st_size > _PERSONA_READ_CAP:
+                raise ValueError("invalid persona file")
         return fh.read(_PERSONA_READ_CAP + 1)
 
 
@@ -483,12 +513,22 @@ def load_persona(instance_id=None, language=None):
     instance_id = instance_id or DEFAULT_INSTANCE
     language = _language(language)
     cache_key = (instance_id, language)
-    for path in (persona_file(instance_id),
-                 os.path.join(PERSONA_DIR, "default.md"),
-                 _persona_template(language)):
+    try:
+        with _persona_instance_dir(instance_id) as persona_dir:
+            return _load_persona_from_dir(instance_id, language, cache_key, persona_dir)
+    except OSError:
+        return _load_persona_from_dir(instance_id, language, cache_key, None)
+
+
+def _load_persona_from_dir(instance_id, language, cache_key, persona_dir):
+    paths = ((persona_file(instance_id, persona_dir), os.path.join(persona_dir, "default.md"))
+             if persona_dir else ())
+    for path in (*paths, _persona_template(language)):
         try:
-            st = os.stat(path)
-            stamp = (st.st_mtime_ns, st.st_size)
+            st = os.stat(path, follow_symlinks=not bool(RELAY_ROOT))
+            if RELAY_ROOT and not stat.S_ISREG(st.st_mode):
+                continue
+            stamp = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size) if RELAY_ROOT else (st.st_mtime_ns, st.st_size)
         except OSError:
             continue
         with _persona_lock:
@@ -497,7 +537,7 @@ def load_persona(instance_id=None, language=None):
                 return cached[2]
         try:
             raw = _read_persona_file(path)
-        except (OSError, UnicodeError):
+        except (OSError, UnicodeError, ValueError):
             continue
         if len(raw) > _PERSONA_READ_CAP:
             continue  # implausibly large / not a real persona file -- fall through

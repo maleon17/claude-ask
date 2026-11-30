@@ -32,7 +32,7 @@ class FakeFernet:
 def tenant_mode(monkeypatch, tmp_path):
     root = tmp_path / "relay"
     for instance in ("alpha", "beta"):
-        for leaf in ("ask_queue", "ask_result"):
+        for leaf in ("ask_queue", "ask_result", "personas"):
             (root / instance / leaf).mkdir(parents=True)
     with monkeypatch.context() as env:
         env.setenv("JARVIS_RELAY_ROOT", str(root))
@@ -40,6 +40,7 @@ def tenant_mode(monkeypatch, tmp_path):
         env.setenv("JARVIS_CLAUDE_CONFIG_DIR", str(tmp_path / "claude-config"))
         env.setenv("JARVIS_RELAY_TOKEN", "own-token")
         env.setenv("JARVIS_RELAY_TOKENS_JSON", '{"alpha":"own-token","foreign":"foreign-token"}')
+        env.setenv("JARVIS_PERSONA_DIR", str(root / "beta" / "personas"))
         importlib.reload(watcher)
         env.setattr(watcher, "Fernet", FakeFernet)
         yield root
@@ -72,6 +73,33 @@ def test_queue_paths_map_and_group_permissions(tenant_mode):
     watcher._CANCELLED.add(("alpha", "same-id"))
     assert watcher._cancel_requested("same-id", "alpha")
     assert not watcher._cancel_requested("same-id", "beta")
+
+
+def test_persona_is_scoped_with_safe_fallbacks(tenant_mode):
+    root = tenant_mode
+    alpha = root / "alpha/personas"
+    beta = root / "beta/personas"
+    (beta / "alpha.md").write_text("Foreign")
+    (alpha / "default.md").write_text("Default")
+    assert watcher.load_persona("alpha", "en") == "Default"
+    own = alpha / "alpha.md"
+    own.write_text("Own")
+    assert watcher.load_persona("alpha", "en") == "Own"
+    own.unlink()
+    own.symlink_to(beta / "alpha.md")
+    assert watcher.load_persona("alpha", "en") == "Default"
+    own.unlink()
+    os.mkfifo(own)
+    assert watcher.load_persona("alpha", "en") == "Default"
+    own.unlink()
+    with open(own, "wb") as out:
+        out.truncate(watcher._PERSONA_READ_CAP + 1)
+    assert watcher.load_persona("alpha", "en") == "Default"
+    own.unlink()
+    (alpha / "default.md").unlink()
+    alpha.rmdir()
+    alpha.symlink_to(beta, target_is_directory=True)
+    assert watcher.load_persona("alpha", "en") != "Foreign"
 
 
 def test_claude_config_and_single_relay_token(tenant_mode, monkeypatch, tmp_path):
@@ -166,15 +194,29 @@ def test_migration_dry_run_execute_and_collisions(monkeypatch, tmp_path, capsys)
     (old_maps / "ask_sessions_alpha.enc").write_bytes(b'{"chat":"session1"}')
     target = tmp_path / "relay" / "alpha" / "ask_result"
     target.mkdir(parents=True)
+    target_personas = tmp_path / "relay" / "alpha" / "personas"
+    target_personas.mkdir()
+    old_personas = tmp_path / "old-personas"
+    (old_personas / ".lang").mkdir(parents=True)
+    (old_personas / "alpha.md").write_text("secret persona")
+    (old_personas / ".lang/alpha.json").write_text('{"language":"en"}')
+    (old_personas / ".lang/alpha.source.md").write_text("original persona")
     args = SimpleNamespace(instance="alpha", tenant_id="12345", old_config_dir=str(tmp_path / "old-config"),
-                           old_sessions_dir=str(old_maps), relay_root=str(tmp_path / "relay"), execute=False, force=False)
+                           old_sessions_dir=str(old_maps), relay_root=str(tmp_path / "relay"),
+                           old_persona_dir=str(old_personas), execute=False, force=False)
     migration.run(args)
     assert not (tmp_path / "tenant").exists()
     assert list(target.iterdir()) == []
+    assert list(target_personas.iterdir()) == []
     args.execute = True
     migration.run(args)
     assert (tmp_path / "tenant" / ".claude-bridge" / "projects" / "-tmp" / "session1.jsonl").read_text() == "session bytes"
     assert stat.S_IMODE((target / "ask_sessions_alpha.enc").stat().st_mode) == 0o660
+    assert (target_personas / "alpha.md").read_text() == "secret persona"
+    assert stat.S_IMODE((target_personas / "alpha.md").stat().st_mode) == 0o660
+    assert stat.S_IMODE((target_personas / ".lang").stat().st_mode) == 0o2770
+    assert stat.S_IMODE((target_personas / ".lang/alpha.json").stat().st_mode) == 0o660
+    assert "secret persona" not in capsys.readouterr().out
     with pytest.raises(FileExistsError):
         migration.run(args)
     args.force = True

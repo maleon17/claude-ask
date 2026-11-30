@@ -66,6 +66,23 @@ def run(args):
     # retries such a chat as a fresh conversation. Copy everything that exists and report the rest.
     stale = sorted(set(sessions.values()) - source_ids)
     pairs.extend(((map_source, target_sessions / map_name), (key_source, target_sessions / key_name)))
+    old_persona_dir = getattr(args, "old_persona_dir", None)
+    target_personas = Path(args.relay_root) / args.instance / "personas"
+    persona_sources = []
+    if old_persona_dir:
+        if not target_personas.is_dir() or target_personas.is_symlink():
+            raise FileNotFoundError("target personas directory missing or linked")
+        old_personas = Path(old_persona_dir)
+        if old_personas.is_symlink() or (old_personas / ".lang").is_symlink() or (target_personas / ".lang").is_symlink():
+            raise ValueError("linked persona directory")
+        persona_sources = [(old_personas / f"{args.instance}.md", target_personas / f"{args.instance}.md")]
+        persona_sources += [(src, target_personas / ".lang" / src.name)
+                            for src in sorted((old_personas / ".lang").glob(f"{args.instance}.*"))]
+        for src, dst in persona_sources:
+            if src.is_symlink():
+                raise ValueError("symlink in source personas")
+            if src.is_file():
+                pairs.append((src, dst))
     collisions = [str(dst) for _, dst in pairs if dst.exists()]
     if collisions:
         print("Existing targets: " + ", ".join(collisions))
@@ -78,6 +95,11 @@ def run(args):
     if not args.execute:
         return
     relay_gid = grp.getgrnam("telegram-relay").gr_gid
+    if any(dst.parent == target_personas / ".lang" for _, dst in pairs):
+        lang_dir = target_personas / ".lang"
+        if lang_dir.exists():
+            os.chown(lang_dir, account.pw_uid, relay_gid)
+            os.chmod(lang_dir, 0o2770)
     for src, dst in pairs:
         if dst.parent != target_sessions:
             current = dst.parent
@@ -86,15 +108,19 @@ def run(args):
                 absent.append(current)
                 current = current.parent
             for directory in reversed(absent):
-                directory.mkdir()
-                os.chown(directory, account.pw_uid, account.pw_gid)
+                persona_lang = directory == target_personas / ".lang"
+                directory.mkdir(mode=0o2770 if persona_lang else 0o700)
+                os.chown(directory, account.pw_uid, relay_gid if persona_lang else account.pw_gid)
+                if persona_lang:
+                    os.chmod(directory, 0o2770)
         if dst.is_symlink():
             raise ValueError("symlink at target")
         shutil.copyfile(src, dst)
         if src.stat().st_size != dst.stat().st_size or digest(src) != digest(dst):
             raise IOError(f"copy verification failed: {dst}")
-        os.chown(dst, account.pw_uid, relay_gid if dst.parent == target_sessions else account.pw_gid)
-        os.chmod(dst, 0o660 if dst.parent == target_sessions else 0o600)
+        shared = dst.parent == target_sessions or dst.parent == target_personas or dst.parent == target_personas / ".lang"
+        os.chown(dst, account.pw_uid, relay_gid if shared else account.pw_gid)
+        os.chmod(dst, 0o660 if shared else 0o600)
     new_ids = {p.stem for p in target_dir.glob("*.jsonl")}
     if not (set(sessions.values()) - set(stale)) <= new_ids:
         raise ValueError("mapped session missing from target")
@@ -108,6 +134,7 @@ def main(argv=None):
     parser.add_argument("--old-config-dir", required=True)
     parser.add_argument("--old-sessions-dir", required=True)
     parser.add_argument("--relay-root", required=True)
+    parser.add_argument("--old-persona-dir", help="copy this instance's editable persona and language record")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
