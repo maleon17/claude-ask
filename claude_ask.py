@@ -1,4 +1,4 @@
-# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 612cf7f471f7);
+# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 fbdd337b5d2d);
 # change the template there and run module/build.py.
 # ClaudeAsk — .ask .search .translate + Jarvis persona, Claude Code backend
 #
@@ -28,13 +28,13 @@
 import asyncio, base64, hashlib, html, io, json, logging, os, platform, re, secrets, shutil, subprocess, tarfile, tempfile, time, unicodedata, urllib.error, urllib.request, urllib.parse, uuid
 from datetime import datetime, timezone
 
-from herokutl.tl.functions.channels import ToggleForumRequest, InviteToChannelRequest, GetParticipantRequest
-from herokutl.tl.functions.messages import ExportChatInviteRequest, EditForumTopicRequest
+from herokutl.tl.functions.channels import ToggleForumRequest, InviteToChannelRequest, GetParticipantRequest, EditPhotoRequest
+from herokutl.tl.functions.messages import ExportChatInviteRequest, EditForumTopicRequest, EditChatPhotoRequest
 from herokutl.tl.functions.contacts import (
     AddContactRequest, DeleteContactsRequest, BlockRequest, UnblockRequest,
 )
 from herokutl.tl.types import (
-    MessageEntityUrl, MessageEntityTextUrl, Channel, ChannelParticipantsAdmins,
+    MessageEntityUrl, MessageEntityTextUrl, Channel, Chat, InputChatUploadedPhoto, ChannelParticipantsAdmins,
     UpdateEditMessage, UpdateEditChannelMessage,
 )
 from herokutl.tl.custom import Message
@@ -43,7 +43,7 @@ from herokutl.errors import FloodWaitError, UserPrivacyRestrictedError, UserNotP
 from .. import loader, utils
 from .._internal import fw_protect
 
-__version__ = (2, 3, 0)
+__version__ = (2, 4, 0)
 
 # Interface language. Every user-visible string (and the text this module
 # hands to the model) lives in telegram-ai-core module/locales/<lang>.json;
@@ -99,6 +99,23 @@ _LOCALES = {
         "channel_created": "✅ Kanal „{title}“ erstellt.",
         "channel_existing": "✅ Kanal „{title}“ gab es schon, ich verwende ihn.",
         "channel_no_title": "Kein Kanalname angegeben.",
+        "chat_action_ambiguous": "Mehrere Chats passen zu „{chat}“. Gib eine numerische Chat-ID oder @username an.",
+        "chat_action_bad_ids": "Nachrichten-IDs müssen positive ganze Zahlen sein.",
+        "chat_action_bad_path": "Der Pfad zur ausgehenden Datei muss absolut sein.",
+        "chat_action_bad_photo": "Die Datei muss ein JPG-, PNG- oder WebP-Bild sein.",
+        "chat_action_delete_chat_messages": "Nachrichten löschen",
+        "chat_action_edit_message": "Nachricht bearbeiten",
+        "chat_action_explicit_chat": "Gib den Chat ausdrücklich an.",
+        "chat_action_failed": "{action} in „{chat}“ fehlgeschlagen: {error}",
+        "chat_action_id_limit": "Gib 1 bis 20 Nachrichten-IDs an.",
+        "chat_action_no_rights": "{action} in „{chat}“ fehlgeschlagen: Dem Konto fehlen die nötigen Rechte.",
+        "chat_action_not_found": "Chat „{chat}“ nicht gefunden.",
+        "chat_action_not_group": "„{chat}“ ist ein privater Dialog; diese Aktion ist nur in Gruppen oder Kanälen erlaubt.",
+        "chat_action_ok": "✅ {action} in „{chat}“ ausgeführt. {detail}",
+        "chat_action_pin_message": "Nachricht anheften",
+        "chat_action_send_photo": "Foto senden",
+        "chat_action_set_chat_photo": "Chatfoto ändern",
+        "chat_action_unpin_message": "Nachricht lösen",
         "chat_not_found": "Chat „{chat}“ nicht gefunden.",
         "confirm_card": "❓ [{engine}] Verdächtige Nachricht ({label})\nChat: „{chat}“\nAbsender: {sender}\nNachricht: <blockquote>{text}</blockquote>",
         "confirm_delete_failed": "⚠️ Konnte nicht löschen: {error}",
@@ -425,6 +442,23 @@ _LOCALES = {
         "channel_created": "✅ Channel \"{title}\" created.",
         "channel_existing": "✅ Channel \"{title}\" already existed; using it.",
         "channel_no_title": "No channel name was given.",
+        "chat_action_ambiguous": "Several chats match \"{chat}\". Use a numeric chat id or @username.",
+        "chat_action_bad_ids": "Message ids must be positive integers.",
+        "chat_action_bad_path": "The outgoing file path must be absolute.",
+        "chat_action_bad_photo": "The file must be a JPG, PNG, or WebP image.",
+        "chat_action_delete_chat_messages": "delete the messages",
+        "chat_action_edit_message": "edit the message",
+        "chat_action_explicit_chat": "Give the chat explicitly.",
+        "chat_action_failed": "Could not {action} in \"{chat}\": {error}",
+        "chat_action_id_limit": "Give between 1 and 20 message ids.",
+        "chat_action_no_rights": "Could not {action} in \"{chat}\": this account lacks the required rights.",
+        "chat_action_not_found": "Did not find the chat \"{chat}\".",
+        "chat_action_not_group": "\"{chat}\" is a private dialog; this action is allowed only in a group or channel.",
+        "chat_action_ok": "✅ {action} in \"{chat}\". {detail}",
+        "chat_action_pin_message": "pin the message",
+        "chat_action_send_photo": "send the photo",
+        "chat_action_set_chat_photo": "set the chat photo",
+        "chat_action_unpin_message": "unpin the message",
         "chat_not_found": "Did not find the chat \"{chat}\".",
         "confirm_card": "❓ [{engine}] Suspicious message ({label})\nChat: \"{chat}\"\nSender: {sender}\nMessage: <blockquote>{text}</blockquote>",
         "confirm_delete_failed": "⚠️ Could not delete: {error}",
@@ -751,6 +785,23 @@ _LOCALES = {
         "channel_created": "✅ «{title}» арнасы жасалды.",
         "channel_existing": "✅ «{title}» арнасы бұрыннан бар екен, оны қолданамын.",
         "channel_no_title": "Арнаның атауы көрсетілмеген.",
+        "chat_action_ambiguous": "«{chat}» атауына бірнеше чат сәйкес келеді. Сандық id немесе @username көрсетіңіз.",
+        "chat_action_bad_ids": "Хабарлама id оң бүтін сандар болуы керек.",
+        "chat_action_bad_path": "Шығыс файлдың жолы абсолютті болуы керек.",
+        "chat_action_bad_photo": "JPG, PNG немесе WebP сурет файлы қажет.",
+        "chat_action_delete_chat_messages": "хабарламаларды өшіру",
+        "chat_action_edit_message": "хабарламаны өңдеу",
+        "chat_action_explicit_chat": "Чатты нақты көрсетіңіз.",
+        "chat_action_failed": "«{chat}» чатында {action} мүмкін болмады: {error}",
+        "chat_action_id_limit": "1-ден 20-ға дейін хабарлама id көрсетіңіз.",
+        "chat_action_no_rights": "«{chat}» чатында {action} мүмкін болмады: аккаунтта қажетті құқықтар жоқ.",
+        "chat_action_not_found": "«{chat}» чаты табылмады.",
+        "chat_action_not_group": "«{chat}» — жеке диалог; бұл әрекет тек топта немесе арнада қолжетімді.",
+        "chat_action_ok": "✅ «{chat}» чатында {action} орындалды. {detail}",
+        "chat_action_pin_message": "хабарламаны бекіту",
+        "chat_action_send_photo": "суретті жіберу",
+        "chat_action_set_chat_photo": "чат суретін өзгерту",
+        "chat_action_unpin_message": "хабарламаны бекітуден алу",
         "chat_not_found": "«{chat}» чатын таппадым.",
         "confirm_card": "❓ [{engine}] Күдікті хабарлама ({label})\nЧат: «{chat}»\nЖіберуші: {sender}\nХабарлама: <blockquote>{text}</blockquote>",
         "confirm_delete_failed": "⚠️ Жоя алмадым: {error}",
@@ -1077,6 +1128,23 @@ _LOCALES = {
         "channel_created": "✅ Канал «{title}» создан.",
         "channel_existing": "✅ Канал «{title}» уже был, использую его.",
         "channel_no_title": "Не указано название канала.",
+        "chat_action_ambiguous": "Под название «{chat}» подходят несколько чатов. Укажите числовой id или @username.",
+        "chat_action_bad_ids": "Id сообщений должны быть положительными целыми числами.",
+        "chat_action_bad_path": "Путь к исходящему файлу должен быть абсолютным.",
+        "chat_action_bad_photo": "Нужен файл изображения JPG, PNG или WebP.",
+        "chat_action_delete_chat_messages": "удалить сообщения",
+        "chat_action_edit_message": "изменить сообщение",
+        "chat_action_explicit_chat": "Укажите чат явно.",
+        "chat_action_failed": "Не удалось {action} в чате «{chat}»: {error}",
+        "chat_action_id_limit": "Укажите от 1 до 20 id сообщений.",
+        "chat_action_no_rights": "Не удалось {action} в чате «{chat}»: у аккаунта нет нужных прав.",
+        "chat_action_not_found": "Чат «{chat}» не найден.",
+        "chat_action_not_group": "«{chat}» — личный диалог; это действие доступно только в группе или канале.",
+        "chat_action_ok": "✅ Удалось {action} в чате «{chat}». {detail}",
+        "chat_action_pin_message": "закрепить сообщение",
+        "chat_action_send_photo": "отправить фото",
+        "chat_action_set_chat_photo": "сменить фото",
+        "chat_action_unpin_message": "открепить сообщение",
         "chat_not_found": "Не нашёл чат «{chat}».",
         "confirm_card": "❓ [{engine}] Подозрительное сообщение ({label})\nЧат: «{chat}»\nОтправитель: {sender}\nСообщение: <blockquote>{text}</blockquote>",
         "confirm_delete_failed": "⚠️ Не смог удалить: {error}",
@@ -1403,6 +1471,23 @@ _LOCALES = {
         "channel_created": "✅ Канал «{title}» створено.",
         "channel_existing": "✅ Канал «{title}» уже був, використовую його.",
         "channel_no_title": "Не вказано назву канала.",
+        "chat_action_ambiguous": "Назві «{chat}» відповідають кілька чатів. Укажіть числовий id або @username.",
+        "chat_action_bad_ids": "Id повідомлень мають бути додатними цілими числами.",
+        "chat_action_bad_path": "Шлях до вихідного файлу має бути абсолютним.",
+        "chat_action_bad_photo": "Потрібен файл зображення JPG, PNG або WebP.",
+        "chat_action_delete_chat_messages": "видалити повідомлення",
+        "chat_action_edit_message": "змінити повідомлення",
+        "chat_action_explicit_chat": "Укажіть чат явно.",
+        "chat_action_failed": "Не вдалося {action} у чаті «{chat}»: {error}",
+        "chat_action_id_limit": "Укажіть від 1 до 20 id повідомлень.",
+        "chat_action_no_rights": "Не вдалося {action} у чаті «{chat}»: акаунт не має потрібних прав.",
+        "chat_action_not_found": "Чат «{chat}» не знайдено.",
+        "chat_action_not_group": "«{chat}» — особистий діалог; ця дія доступна лише в групі або каналі.",
+        "chat_action_ok": "✅ Вдалося {action} у чаті «{chat}». {detail}",
+        "chat_action_pin_message": "закріпити повідомлення",
+        "chat_action_send_photo": "надіслати фото",
+        "chat_action_set_chat_photo": "змінити фото",
+        "chat_action_unpin_message": "відкріпити повідомлення",
         "chat_not_found": "Не знайшов чат «{chat}».",
         "confirm_card": "❓ [{engine}] Підозріле повідомлення ({label})\nЧат: «{chat}»\nВідправник: {sender}\nПовідомлення: <blockquote>{text}</blockquote>",
         "confirm_delete_failed": "⚠️ Не зміг видалити: {error}",
@@ -1992,6 +2077,10 @@ PUBLIC_TOOLS = frozenset({
 CREATE_FILE_MAX_BYTES = 2 * 1024 * 1024
 TRIGGER_REQUESTER_PREFIX = "trigger:"
 TRIGGER_DEFAULT_ALLOWED_TOOLS = frozenset({"send_message"})
+OWNER_INTERACTIVE_TOOLS = frozenset({
+    "set_chat_photo", "edit_message", "pin_message", "unpin_message",
+    "delete_chat_messages", "send_photo",
+})
 HISTORY_TOOLS = frozenset({"search_chat", "read_history"})
 TRIGGER_LOCAL_SEND_TOOLS = frozenset({"send_message", "send_message_as_bot"})
 # Optional deployment/smoke channel (config test_bot_id, 0 = none): a bot the
@@ -2678,6 +2767,8 @@ class ClaudeAsk(loader.Module):
         # bypass, either. The trigger id is looked up in the owner-authored
         # trigger store, and a malformed/unknown context fails closed.
         if self._is_trigger_requester(requester):
+            if tool in OWNER_INTERACTIVE_TOOLS:
+                return False
             context = self._parse_trigger_requester(requester)
             if context is None:
                 return False
@@ -2705,6 +2796,8 @@ class ClaudeAsk(loader.Module):
         if owner_authorized is not None:
             if owner_authorized is True:
                 return True
+            if tool in OWNER_INTERACTIVE_TOOLS:
+                return False
 
         try:
             owner_id = await self._get_owner_id()
@@ -3925,6 +4018,125 @@ class ClaudeAsk(loader.Module):
             return _t("send_file_failed", name=fname, error=e)
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    async def _resolve_owner_action_chat(self, chat):
+        """Resolve an explicit existing dialog, refusing ambiguous names."""
+        target = str(chat or "").strip()
+        if not target:
+            return None, "chat_action_explicit_chat"
+        if target.lstrip("-").isdigit():
+            for value in (int(target), int(f"-100{target.lstrip('-')}")):
+                try:
+                    return await self._client.get_entity(value), None
+                except Exception:
+                    continue
+            return None, "chat_action_not_found"
+        username = target.startswith("@")
+        needle = (target[1:] if username else target).casefold()
+        matches = []
+        try:
+            async for dialog in self._client.iter_dialogs():
+                ent = dialog.entity
+                handle = (getattr(ent, "username", "") or "").casefold()
+                name = (self._dialog_full_name(ent) if dialog.is_user else
+                        (getattr(ent, "title", "") or "")).casefold()
+                matched = handle == needle if username else (name == needle or bool(handle) and handle == needle)
+                if matched:
+                    matches.append(ent)
+                    if len(matches) > 1:
+                        return None, "chat_action_ambiguous"
+        except Exception:
+            return None, "chat_action_not_found"
+        return (matches[0], None) if matches else (None, "chat_action_not_found")
+
+    async def _outgoing_photo_file(self, path):
+        """Download only a file admitted by the relay's artifact manifest."""
+        if not isinstance(path, str) or not os.path.isabs(path):
+            raise ValueError(_t("chat_action_bad_path"))
+        suffix = os.path.splitext(path)[1].lower()
+        if suffix not in (".jpg", ".jpeg", ".png", ".webp"):
+            raise ValueError(_t("chat_action_bad_photo"))
+        loop = asyncio.get_running_loop()
+
+        def fetch():
+            req = urllib.request.Request(
+                f"{BACKEND_URL}/download?path={urllib.parse.quote(path)}",
+                headers=_relay_headers(),
+            )
+            with RELAY_OPENER.open(req, timeout=60) as response:
+                return response.read()
+
+        data = await loop.run_in_executor(None, fetch)
+        tmp_dir = tempfile.mkdtemp(prefix="jarvis_photo_")
+        tmp_path = os.path.join(tmp_dir, "photo" + suffix)
+        try:
+            with open(tmp_path, "wb") as handle:
+                handle.write(data)
+        except Exception:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            raise
+        return tmp_dir, tmp_path
+
+    async def _owner_chat_action(self, tool, args):
+        chat = args.get("chat", "")
+        entity, error = await self._resolve_owner_action_chat(chat)
+        if error:
+            return _t(error, chat=chat)
+        name = getattr(entity, "title", None) or self._dialog_full_name(entity) or str(entity.id)
+        if tool in ("set_chat_photo", "delete_chat_messages") and not isinstance(entity, (Channel, Chat)):
+            return _t("chat_action_not_group", chat=name)
+
+        if tool == "delete_chat_messages":
+            ids = args.get("ids")
+            if not isinstance(ids, list) or not ids or len(ids) > 20:
+                return _t("chat_action_id_limit")
+            try:
+                ids = [int(value) for value in ids]
+                if any(value <= 0 for value in ids):
+                    raise ValueError()
+            except (TypeError, ValueError):
+                return _t("chat_action_bad_ids")
+        elif tool in ("edit_message", "pin_message", "unpin_message"):
+            try:
+                message_id = int(args.get("message_id"))
+                if message_id <= 0:
+                    raise ValueError()
+            except (TypeError, ValueError):
+                return _t("chat_action_bad_ids")
+
+        try:
+            if tool in ("set_chat_photo", "send_photo"):
+                tmp_dir, tmp_path = await self._outgoing_photo_file(args.get("path"))
+                try:
+                    if tool == "set_chat_photo":
+                        photo = InputChatUploadedPhoto(file=await self._client.upload_file(tmp_path))
+                        if isinstance(entity, Channel):
+                            await self._client(EditPhotoRequest(channel=entity, photo=photo))
+                        else:
+                            await self._client(EditChatPhotoRequest(chat_id=entity.id, photo=photo))
+                    else:
+                        sent = await self._client.send_file(
+                            entity, tmp_path, caption=args.get("caption", ""),
+                            force_document=False, parse_mode=None,
+                        )
+                finally:
+                    shutil.rmtree(tmp_dir, ignore_errors=True)
+            elif tool == "edit_message":
+                await self._client.edit_message(entity, message_id, args.get("text", ""), parse_mode=None)
+            elif tool == "pin_message":
+                await self._client.pin_message(entity, message_id, notify=args.get("notify") is True)
+            elif tool == "unpin_message":
+                await self._client.unpin_message(entity, message_id)
+            else:
+                await self._client.delete_messages(entity, ids)
+        except Exception as exc:
+            if type(exc).__name__ in ("ChatAdminRequiredError", "ChatWriteForbiddenError", "MessageAuthorRequiredError"):
+                return _t("chat_action_no_rights", action=_t("chat_action_" + tool), chat=name)
+            return _t("chat_action_failed", action=_t("chat_action_" + tool), chat=name, error=exc)
+        detail = getattr(sent, "id", None) if tool == "send_photo" else (
+            ", ".join(map(str, ids)) if tool == "delete_chat_messages" else (
+                message_id if tool not in ("set_chat_photo", "send_photo") else ""))
+        return _t("chat_action_ok", action=_t("chat_action_" + tool), chat=name, detail=detail)
 
     async def _send_generated_images(self, chat_id, paths):
         """Auto-deliver image_generation tool output (2026-10-01) -- before
@@ -6149,6 +6361,8 @@ class ClaudeAsk(loader.Module):
                 result = await self._create_file_action(args.get("filename", ""), args.get("content", ""))
             elif tool == "send_file":
                 result = await self._send_file_action(args.get("path", ""), args.get("target", ""), chat_id)
+            elif tool in OWNER_INTERACTIVE_TOOLS:
+                result = await self._owner_chat_action(tool, args)
             elif tool in ("add_contact", "remove_contact", "block_user", "unblock_user"):
                 result = await self._contact_action(tool, args.get("target", ""))
             elif tool == "leave_chat":
