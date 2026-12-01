@@ -1,4 +1,4 @@
-# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 fbdd337b5d2d);
+# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 5bc290b26cac);
 # change the template there and run module/build.py.
 # ClaudeAsk — .ask .search .translate + Jarvis persona, Claude Code backend
 #
@@ -271,8 +271,10 @@ _LOCALES = {
         "reply_image_failed": "[Das Foto konnte nicht zur Analyse hochgeladen werden]",
         "reply_sticker": "[Sticker angehängt: {path}]",
         "reply_sticker_failed": "[Sticker – konnte nicht geladen werden]",
-        "reply_video": "[Video ({kb}KB) – das Ansehen von Videos wird noch nicht unterstützt]",
+        "reply_video": "[Video „{name}“, {kb} KB, {duration} s. Hochgeladen: {path}. Der Agent kann mit ffmpeg -i <path> -vf fps=1/5 Einzelbilder extrahieren und als Bilder lesen. Audiotranskript: {transcript}]",
         "reply_video_note": "[Videonachricht, Transkript]: {transcript}",
+        "reply_video_too_large": "[Video zu groß ({mb} MB; Limit 50 MB). Die Datei wurde nicht heruntergeladen.]",
+        "reply_video_upload_failed": "[Video „{name}“ konnte nicht zur Analyse hochgeladen werden]",
         "reply_voice": "[Sprachnachricht, Transkript]: {transcript}",
         "report_sent_to": "Bericht gesendet an: „{name}“",
         "reset_failed": "❌ Fehler beim Zurücksetzen: {error}",
@@ -385,11 +387,19 @@ _LOCALES = {
         "urls_preview": "[echte Linkadressen: {urls}]",
         "user_blocked": "Blockiert",
         "user_unblocked": "Entsperrt",
+        "video_download_failed": "[Video konnte nicht heruntergeladen werden]",
+        "video_extract_failed": "[Audio konnte nicht aus dem Video extrahiert werden: {error}]",
+        "video_failed": "[Videoaudio konnte nicht verarbeitet werden: {error}]",
+        "video_no_audio": "[das Video hat keine Tonspur]",
+        "video_no_ffmpeg": "[ffmpeg fehlt auf dem Userbot; Videoaudio kann nicht transkribiert werden]",
         "video_note_download_failed": "[konnte die Videonachricht nicht laden]",
         "video_note_extract_failed": "[konnte das Audio nicht aus der Videonachricht extrahieren: {error}]",
         "video_note_failed": "[konnte die Videonachricht nicht verarbeiten: {error}]",
         "video_note_no_ffmpeg": "[auf dem Userbot fehlt ffmpeg, die Videonachricht kann nicht verarbeitet werden]",
         "video_note_timeout": "[das Extrahieren des Audios aus der Videonachricht hat länger als 30 Sekunden gedauert]",
+        "video_timeout": "[Audioextraktion aus dem Video dauerte länger als 120 Sekunden]",
+        "video_transcript_truncated": "… [Transkript nach 6000 Zeichen gekürzt]",
+        "video_unknown_duration": "unbekannt",
         "whoami_401": "relay antwortet, aber das Token passt nicht (401). Prüfe <code>.asknet token</code>.",
         "whoami_404": "unter dieser Adresse antwortet nicht das relay oder nur eine alte Version davon (404 auf /whoami).",
         "whoami_http": "relay hat mit dem HTTP-Fehler {code} geantwortet.",
@@ -614,8 +624,10 @@ _LOCALES = {
         "reply_image_failed": "[The photo could not be uploaded for analysis]",
         "reply_sticker": "[Attached sticker: {path}]",
         "reply_sticker_failed": "[Sticker: could not be downloaded]",
-        "reply_video": "[Video ({kb}KB): watching videos is not supported yet]",
+        "reply_video": "[Video \"{name}\", {kb} KB, {duration} s. Uploaded: {path}. The agent can extract frames with ffmpeg -i <path> -vf fps=1/5 and read them as images. Audio transcript: {transcript}]",
         "reply_video_note": "[Video message, transcript]: {transcript}",
+        "reply_video_too_large": "[Video is too large ({mb} MB; limit 50 MB). It was not downloaded.]",
+        "reply_video_upload_failed": "[Video \"{name}\" could not be uploaded for analysis]",
         "reply_voice": "[Voice message, transcript]: {transcript}",
         "report_sent_to": "Report sent to: \"{name}\"",
         "reset_failed": "❌ Reset failed: {error}",
@@ -728,11 +740,19 @@ _LOCALES = {
         "urls_preview": "[real link addresses: {urls}]",
         "user_blocked": "Blocked",
         "user_unblocked": "Unblocked",
+        "video_download_failed": "[could not download the video]",
+        "video_extract_failed": "[could not extract audio from the video: {error}]",
+        "video_failed": "[could not process the video audio: {error}]",
+        "video_no_audio": "[the video has no audio track]",
+        "video_no_ffmpeg": "[ffmpeg is missing on the userbot, so video audio cannot be transcribed]",
         "video_note_download_failed": "[could not download the video message]",
         "video_note_extract_failed": "[could not extract audio from the video message: {error}]",
         "video_note_failed": "[could not process the video message: {error}]",
         "video_note_no_ffmpeg": "[ffmpeg is missing on the userbot, so the video message cannot be processed]",
         "video_note_timeout": "[extracting audio from the video message took longer than 30 seconds]",
+        "video_timeout": "[extracting video audio took longer than 120 seconds]",
+        "video_transcript_truncated": "… [transcript truncated at 6000 characters]",
+        "video_unknown_duration": "unknown",
         "whoami_401": "the relay answers, but the token is not accepted (401). Check <code>.asknet token</code>.",
         "whoami_404": "something other than the relay, or an old relay version, answers at this address (404 on /whoami).",
         "whoami_http": "the relay answered with HTTP error {code}.",
@@ -957,8 +977,10 @@ _LOCALES = {
         "reply_image_failed": "[Фотоны талдау үшін жүктеу мүмкін болмады]",
         "reply_sticker": "[Стикер тіркелген: {path}]",
         "reply_sticker_failed": "[Стикер — жүктеп алу мүмкін болмады]",
-        "reply_video": "[Видео ({kb}KB) — видеоны көру әзірше қолдау таппаған]",
+        "reply_video": "[«{name}» видеосы, {kb} КБ, {duration} с. Жүктелді: {path}. Агент ffmpeg -i <path> -vf fps=1/5 арқылы кадрларды шығарып, оларды сурет ретінде оқи алады. Дыбыс транскрипциясы: {transcript}]",
         "reply_video_note": "[Видеохабарлама, мәтіні]: {transcript}",
+        "reply_video_too_large": "[Видео тым үлкен ({mb} МБ; шектеу 50 МБ). Файл жүктелмеді.]",
+        "reply_video_upload_failed": "[«{name}» видеосын талдау үшін жүктеу мүмкін болмады]",
         "reply_voice": "[Дауыстық хабарлама, мәтіні]: {transcript}",
         "report_sent_to": "Есеп жіберілді: «{name}»",
         "reset_failed": "❌ Ысыру қатесі: {error}",
@@ -1071,11 +1093,19 @@ _LOCALES = {
         "urls_preview": "[сілтемелердің шынайы мекенжайлары: {urls}]",
         "user_blocked": "Бұғаттадым",
         "user_unblocked": "Бұғаттан шығардым",
+        "video_download_failed": "[видеоны жүктеп алу мүмкін болмады]",
+        "video_extract_failed": "[видеодан дыбысты шығару мүмкін болмады: {error}]",
+        "video_failed": "[видео дыбысын өңдеу мүмкін болмады: {error}]",
+        "video_no_audio": "[видеода дыбыс жолы жоқ]",
+        "video_no_ffmpeg": "[userbot-та видео дыбысын транскрипциялау үшін ffmpeg жоқ]",
         "video_note_download_failed": "[видеохабарламаны жүктеп алу мүмкін болмады]",
         "video_note_extract_failed": "[видеохабарламадан аудио шығару мүмкін болмады: {error}]",
         "video_note_failed": "[видеохабарламаны өңдеу мүмкін болмады: {error}]",
         "video_note_no_ffmpeg": "[видеохабарлама үшін userbot-та ffmpeg жоқ]",
         "video_note_timeout": "[видеохабарламадан аудио шығару 30 секундтан асып кетті]",
+        "video_timeout": "[видеодан дыбысты шығару 120 секундтан асты]",
+        "video_transcript_truncated": "… [транскрипция 6000 таңбаға дейін қысқартылды]",
+        "video_unknown_duration": "белгісіз",
         "whoami_401": "relay жауап береді, бірақ токен жарамсыз (401). <code>.asknet token</code> тексер.",
         "whoami_404": "бұл мекенжайда relay емес немесе оның ескі нұсқасы жауап береді (/whoami-ге 404).",
         "whoami_http": "relay HTTP {code} қатесімен жауап берді.",
@@ -1300,8 +1330,10 @@ _LOCALES = {
         "reply_image_failed": "[Фото не удалось загрузить для анализа]",
         "reply_sticker": "[Прикреплён стикер: {path}]",
         "reply_sticker_failed": "[Стикер — не удалось загрузить]",
-        "reply_video": "[Видео ({kb}KB) — просмотр видео пока не поддержан]",
+        "reply_video": "[Видео «{name}», {kb} КБ, {duration} с. Загружено: {path}. Агент может извлечь кадры через ffmpeg -i <path> -vf fps=1/5 и прочитать их как картинки. Расшифровка звука: {transcript}]",
         "reply_video_note": "[Видео-кружок, расшифровка]: {transcript}",
+        "reply_video_too_large": "[Видео слишком большое ({mb} МБ; лимит 50 МБ). Файл не скачан.]",
+        "reply_video_upload_failed": "[Видео «{name}» не удалось загрузить для анализа]",
         "reply_voice": "[Голосовое сообщение, расшифровка]: {transcript}",
         "report_sent_to": "Отчёт отправлен в: «{name}»",
         "reset_failed": "❌ Ошибка сброса: {error}",
@@ -1414,11 +1446,19 @@ _LOCALES = {
         "urls_preview": "[реальные адреса ссылок: {urls}]",
         "user_blocked": "Заблокировал",
         "user_unblocked": "Разблокировал",
+        "video_download_failed": "[не удалось скачать видео]",
+        "video_extract_failed": "[не удалось извлечь звук из видео: {error}]",
+        "video_failed": "[не удалось обработать звук видео: {error}]",
+        "video_no_audio": "[в видео нет звуковой дорожки]",
+        "video_no_ffmpeg": "[на userbot отсутствует ffmpeg для расшифровки звука видео]",
         "video_note_download_failed": "[не удалось загрузить кружок]",
         "video_note_extract_failed": "[не удалось извлечь аудио из кружка: {error}]",
         "video_note_failed": "[не удалось обработать кружок: {error}]",
         "video_note_no_ffmpeg": "[на userbot отсутствует ffmpeg для кружка]",
         "video_note_timeout": "[извлечение аудио из кружка превысило 30 секунд]",
+        "video_timeout": "[извлечение звука из видео превысило 120 секунд]",
+        "video_transcript_truncated": "… [расшифровка обрезана до 6000 символов]",
+        "video_unknown_duration": "неизвестно",
         "whoami_401": "relay отвечает, но токен не подходит (401). Проверь <code>.asknet token</code>.",
         "whoami_404": "по этому адресу отвечает не relay или его старая версия (404 на /whoami).",
         "whoami_http": "relay ответил ошибкой HTTP {code}.",
@@ -1643,8 +1683,10 @@ _LOCALES = {
         "reply_image_failed": "[Фото не вдалося завантажити для аналізу]",
         "reply_sticker": "[Прикріплено стікер: {path}]",
         "reply_sticker_failed": "[Стікер — не вдалося завантажити]",
-        "reply_video": "[Відео ({kb}KB) — перегляд відео поки не підтримується]",
+        "reply_video": "[Відео «{name}», {kb} КБ, {duration} с. Завантажено: {path}. Агент може витягти кадри через ffmpeg -i <path> -vf fps=1/5 і прочитати їх як зображення. Розшифрування звуку: {transcript}]",
         "reply_video_note": "[Відеокружок, розшифровка]: {transcript}",
+        "reply_video_too_large": "[Відео завелике ({mb} МБ; ліміт 50 МБ). Файл не завантажено.]",
+        "reply_video_upload_failed": "[Відео «{name}» не вдалося завантажити для аналізу]",
         "reply_voice": "[Голосове повідомлення, розшифровка]: {transcript}",
         "report_sent_to": "Звіт надіслано в: «{name}»",
         "reset_failed": "❌ Помилка скидання: {error}",
@@ -1757,11 +1799,19 @@ _LOCALES = {
         "urls_preview": "[реальні адреси посилань: {urls}]",
         "user_blocked": "Заблокував",
         "user_unblocked": "Розблокував",
+        "video_download_failed": "[не вдалося завантажити відео]",
+        "video_extract_failed": "[не вдалося витягти звук із відео: {error}]",
+        "video_failed": "[не вдалося обробити звук відео: {error}]",
+        "video_no_audio": "[у відео немає звукової доріжки]",
+        "video_no_ffmpeg": "[на userbot немає ffmpeg для розшифрування звуку відео]",
         "video_note_download_failed": "[не вдалося завантажити відеокружок]",
         "video_note_extract_failed": "[не вдалося витягти аудіо з відеокружка: {error}]",
         "video_note_failed": "[не вдалося обробити відеокружок: {error}]",
         "video_note_no_ffmpeg": "[на userbot відсутній ffmpeg для відеокружка]",
         "video_note_timeout": "[витягання аудіо з відеокружка перевищило 30 секунд]",
+        "video_timeout": "[витягування звуку з відео тривало понад 120 секунд]",
+        "video_transcript_truncated": "… [розшифрування обрізано до 6000 символів]",
+        "video_unknown_duration": "невідомо",
         "whoami_401": "relay відповідає, але токен не підходить (401). Перевір <code>.asknet token</code>.",
         "whoami_404": "за цією адресою відповідає не relay або його стара версія (404 на /whoami).",
         "whoami_http": "relay відповів помилкою HTTP {code}.",
@@ -3193,14 +3243,16 @@ class ClaudeAsk(loader.Module):
             error = f"Gemini: {gemini_error}; Mistral: {e}" if gemini_error else e
             return _t("transcript_failed", error=error)
 
-    async def _transcribe_video_note(self, data: bytes) -> str:
-        """Extract a circle video's audio track, then use the normal Voxtral path."""
+    async def _transcribe_video_audio(self, data: bytes, *, video_note: bool) -> str:
+        """Extract a video's audio track and transcribe it with the voice path."""
+        kind = "video_note" if video_note else "video"
         if not data:
-            return _t("video_note_download_failed")
-        workdir = tempfile.mkdtemp(prefix="jarvis_video_note_")
-        source = os.path.join(workdir, "video_note.mp4")
-        audio = os.path.join(workdir, "audio.wav")
+            return _t(f"{kind}_download_failed")
+        workdir = None
         try:
+            workdir = tempfile.mkdtemp(prefix=f"jarvis_{kind}_")
+            source = os.path.join(workdir, f"{kind}.mp4")
+            audio = os.path.join(workdir, "audio.wav")
             with open(source, "wb") as handle:
                 handle.write(data)
             process = await asyncio.create_subprocess_exec(
@@ -3209,22 +3261,28 @@ class ClaudeAsk(loader.Module):
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
             )
             try:
-                _, stderr = await asyncio.wait_for(process.communicate(), timeout=30)
+                _, stderr = await asyncio.wait_for(process.communicate(), timeout=30 if video_note else 120)
             except asyncio.TimeoutError:
                 process.kill()
                 await process.communicate()
-                return _t("video_note_timeout")
+                return _t(f"{kind}_timeout")
             if process.returncode or not os.path.exists(audio):
                 detail = stderr.decode("utf-8", "replace").strip()[:300]
-                return _t("video_note_extract_failed", error=detail or "ffmpeg error")
+                if not video_note and "matches no streams" in detail:
+                    return _t("video_no_audio")
+                return _t(f"{kind}_extract_failed", error=detail or "ffmpeg error")
             with open(audio, "rb") as handle:
-                return await self._transcribe_voice(handle.read(), filename="video_note.wav")
+                return await self._transcribe_voice(handle.read(), filename=f"{kind}.wav")
         except FileNotFoundError:
-            return _t("video_note_no_ffmpeg")
+            return _t(f"{kind}_no_ffmpeg")
         except Exception as e:
-            return _t("video_note_failed", error=e)
+            return _t(f"{kind}_failed", error=e)
         finally:
-            shutil.rmtree(workdir, ignore_errors=True)
+            if workdir:
+                shutil.rmtree(workdir, ignore_errors=True)
+
+    async def _transcribe_video_note(self, data: bytes) -> str:
+        return await self._transcribe_video_audio(data, video_note=True)
 
     async def _describe_attachment(self, msg):
         """Returns context text describing msg's OWN media attachment
@@ -3235,9 +3293,7 @@ class ClaudeAsk(loader.Module):
         hardcoded [:10000] char cutoff, which truncated real files mid-word;
         routing everything through a real path removes that ceiling
         entirely (Claude reads however much of the file it actually needs).
-        Video/audio/stickers stay a text placeholder; actually
-        fetching+converting those is the one piece explicitly not solved
-        here (needs a live run against the real bot to get right).
+        Videos are uploaded with an audio transcript and frame extraction hint.
         Shared by _get_reply_file (a REPLIED-to message's attachment) and
         the trigger-firing paths (_fire_agent_action/_fire_reply_via_agent),
         which used to describe the triggering message via its raw_text
@@ -3246,6 +3302,36 @@ class ClaudeAsk(loader.Module):
         filename mention with no real path its allowed Read tool could
         open)."""
         try:
+            video = getattr(msg, "video", None)
+            if video:
+                size = getattr(video, "size", None)
+                if size is not None and size > 50 * 1024 * 1024:
+                    mb = f"{size / 1024 / 1024:.6f}".rstrip("0").rstrip(".")
+                    return _t("reply_video_too_large", mb=mb)
+                attributes = getattr(video, "attributes", None) or []
+                name = next((getattr(attr, "file_name") for attr in attributes
+                             if getattr(attr, "file_name", None)), "video.mp4")
+                duration = next((getattr(attr, "duration") for attr in attributes
+                                 if getattr(attr, "duration", None) is not None), None)
+                try:
+                    data = await self._client.download_file(video, bytes)
+                except Exception:
+                    return _t("video_download_failed")
+                if not data:
+                    return _t("video_download_failed")
+                try:
+                    path = await self._upload_to_lightrag(data, name)
+                except Exception:
+                    path = None
+                if not path:
+                    return _t("reply_video_upload_failed", name=name)
+                transcript = await self._transcribe_video_audio(data, video_note=False)
+                if len(transcript) > 6000:
+                    transcript = transcript[:6000] + _t("video_transcript_truncated")
+                return _t("reply_video", name=name, kb=len(data) // 1024,
+                          duration=duration if duration is not None else _t("video_unknown_duration"),
+                          path=path, transcript=transcript)
+
             if msg.document:
                 fname = ""
                 for attr in getattr(msg.document, "attributes", []):
@@ -3281,9 +3367,6 @@ class ClaudeAsk(loader.Module):
                     return _t("reply_image", path=path)
                 return _t("reply_image_failed")
 
-            if msg.video:
-                sz = getattr(msg.video, "size", 0)
-                return _t("reply_video", kb=sz // 1024)
             if msg.video_note:
                 data = await self._client.download_file(msg.video_note, bytes)
                 transcript = await self._transcribe_video_note(data)
