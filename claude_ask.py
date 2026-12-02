@@ -1,4 +1,4 @@
-# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 31a396518fac);
+# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 eabaaf3933a2);
 # change the template there and run module/build.py.
 # ClaudeAsk — .ask .search .translate + Jarvis persona, Claude Code backend
 #
@@ -4218,7 +4218,8 @@ class ClaudeAsk(loader.Module):
         through the existing /download endpoint and send as a real
         attachment. target="" means the current chat (via chat_id, the
         CHAT_ID env value); non-empty resolves like send_message's target."""
-        fname = os.path.basename(path) or "file"
+        # Files kept by the relay carry a "<32 hex>_" prefix; the recipient should not see it.
+        fname = re.sub(r"^[0-9a-f]{32}_", "", os.path.basename(path)) or "file"
         tmp_dir = tempfile.mkdtemp(prefix="jarvis_")
         tmp_path = os.path.join(tmp_dir, fname)
         try:
@@ -4238,12 +4239,10 @@ class ClaudeAsk(loader.Module):
                     f"{BACKEND_URL}/download?path={urllib.parse.quote(path)}",
                     headers=_relay_headers(),
                 )
-                with RELAY_OPENER.open(req, timeout=60) as r:
-                    return r.read()
+                with RELAY_OPENER.open(req, timeout=60) as r, open(tmp_path, "wb") as f:
+                    shutil.copyfileobj(r, f, 1024 * 1024)  # to disk in chunks, not into memory
 
-            data = await loop.run_in_executor(None, fetch)
-            with open(tmp_path, "wb") as f:
-                f.write(data)
+            await loop.run_in_executor(None, fetch)
             await self._client.send_file(
                 entity, tmp_path, caption=f"📤 {_h(fname)}", parse_mode="html",
             )
