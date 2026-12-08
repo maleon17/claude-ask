@@ -1,4 +1,4 @@
-# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 ec00cd756824);
+# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 fb01c4a8a3c2);
 # change the template there and run module/build.py.
 # ClaudeAsk — .ask .search .translate + Jarvis persona, Claude Code backend
 #
@@ -73,6 +73,9 @@ _LOCALES = {
         "asknet_usage": "<b>.asknet</b> – Einrichtung der Verbindung zum Backend\n<code>.asknet token &lt;token&gt;</code> – Token für das relay (im privaten Chat!)\n<code>.asknet local &lt;instance_id&gt;</code> – Backend auf demselben Host\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> – Backend im tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> – Verbindung prüfen\n<code>.asknet testbot &lt;id|off&gt;</code> – Test-Kanal\nDieselben Werte kannst du in <code>.cfg ClaudeAsk</code> bearbeiten.",
         "attach_status_loading": "📥 Anhang wird heruntergeladen…",
         "attach_status_transcribing": "🎙 Audio wird transkribiert…",
+        "attachment_invalid_id": "Ungültige Nachrichten-ID für den Anhang.",
+        "attachment_message_not_found": "Nachricht nicht gefunden.",
+        "attachment_missing": "Diese Nachricht enthält keinen herunterladbaren Anhang.",
         "auto_reply_agent_notice": "↩️ Automatische Antwort (Agent, {label}) – <b>{chat}</b>, {sender}. Die Antwort wurde gesendet.",
         "auto_reply_failed": "⚠️ Konnte nicht automatisch antworten: {error}",
         "auto_reply_no_answer": "⚠️ Die automatische Antwort per Trigger hat keine Antwort vom Agenten erhalten.",
@@ -180,7 +183,7 @@ _LOCALES = {
         "hist_sticker": "🎭 Sticker: {path}",
         "hist_sticker_bare": "🎭 Sticker",
         "hist_unparsed": "[Nachricht konnte nicht ausgewertet werden]",
-        "hist_video": "🎥 Video",
+        "hist_video": "🎥 Video (Inhalt nicht geladen; zum Ansehen view_attachment mit der id dieser Nachricht aufrufen)",
         "hist_video_note": "🎥 Videonachricht, Transkript: {transcript}",
         "hist_voice": "🎤 Sprachnachricht, Transkript: {transcript}",
         "history_after": "Nachrichten nach der Antwort (id={id}), {count} Stück",
@@ -433,6 +436,9 @@ _LOCALES = {
         "asknet_usage": "<b>.asknet</b> - connection to the backend\n<code>.asknet token &lt;token&gt;</code> - relay token (in a private chat!)\n<code>.asknet local &lt;instance_id&gt;</code> - backend on this same host\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> - backend in a tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> - test the connection\n<code>.asknet testbot &lt;id|off&gt;</code> - test channel\nThe same values can be edited in <code>.cfg ClaudeAsk</code>.",
         "attach_status_loading": "📥 Downloading attachment…",
         "attach_status_transcribing": "🎙 Transcribing audio…",
+        "attachment_invalid_id": "Invalid attachment message id.",
+        "attachment_message_not_found": "Message not found.",
+        "attachment_missing": "This message has no downloadable attachment.",
         "auto_reply_agent_notice": "↩️ Auto-reply (agent, {label}) in <b>{chat}</b>, {sender}. The reply was sent.",
         "auto_reply_failed": "⚠️ Could not send the auto-reply: {error}",
         "auto_reply_no_answer": "⚠️ The trigger auto-reply got no answer from the agent.",
@@ -540,7 +546,7 @@ _LOCALES = {
         "hist_sticker": "🎭 Sticker: {path}",
         "hist_sticker_bare": "🎭 Sticker",
         "hist_unparsed": "[could not parse the message]",
-        "hist_video": "🎥 Video",
+        "hist_video": "🎥 Video (content not loaded; to view it, call view_attachment with this message id)",
         "hist_video_note": "🎥 Video message, transcript: {transcript}",
         "hist_voice": "🎤 Voice message, transcript: {transcript}",
         "history_after": "Messages after the reply (id={id}), {count} in all",
@@ -793,6 +799,9 @@ _LOCALES = {
         "asknet_usage": "<b>.asknet</b> — бэкендпен байланысты баптау\n<code>.asknet token &lt;token&gt;</code> — relay токені (жеке чатта!)\n<code>.asknet local &lt;instance_id&gt;</code> — осы хосттағы бэкенд\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> — tailnet ішіндегі бэкенд\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> — байланысты тексеру\n<code>.asknet testbot &lt;id|off&gt;</code> — тестілік канал\nДәл сол мәндерді <code>.cfg ClaudeAsk</code> ішінде де өзгертуге болады.",
         "attach_status_loading": "📥 Тіркемені жүктеп жатырмын…",
         "attach_status_transcribing": "🎙 Дыбысты мәтінге айналдырып жатырмын…",
+        "attachment_invalid_id": "Тіркемені қарау үшін хабарлама id мәні жарамсыз.",
+        "attachment_message_not_found": "Хабарлама табылмады.",
+        "attachment_missing": "Хабарламада жүктеп алатын тіркеме жоқ.",
         "auto_reply_agent_notice": "↩️ Автожауап (агент, {label}) — <b>{chat}</b>, {sender}. Жауап жіберілді.",
         "auto_reply_failed": "⚠️ Автожауап бере алмадым: {error}",
         "auto_reply_no_answer": "⚠️ Триггер бойынша автожауап агенттен жауап ала алмады.",
@@ -900,7 +909,7 @@ _LOCALES = {
         "hist_sticker": "🎭 Стикер: {path}",
         "hist_sticker_bare": "🎭 Стикер",
         "hist_unparsed": "[хабарламаны талдау мүмкін болмады]",
-        "hist_video": "🎥 Видео",
+        "hist_video": "🎥 Видео (мазмұны жүктелмеген; көру үшін осы хабарламаның id мәнімен view_attachment шақыр)",
         "hist_video_note": "🎥 Видеохабарлама, мәтіні: {transcript}",
         "hist_voice": "🎤 Дауыстық, мәтіні: {transcript}",
         "history_after": "Реплайдан кейінгі хабарламалар (id={id}), {count} дана",
@@ -1153,6 +1162,9 @@ _LOCALES = {
         "asknet_usage": "<b>.asknet</b> — настройка связи с бэкендом\n<code>.asknet token &lt;token&gt;</code> — токен relay (в личном чате!)\n<code>.asknet local &lt;instance_id&gt;</code> — бэкенд на этом же хосте\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> — бэкенд в tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> — проверить связь\n<code>.asknet testbot &lt;id|off&gt;</code> — тестовый канал\nТе же значения можно править в <code>.cfg ClaudeAsk</code>.",
         "attach_status_loading": "📥 Загружаю вложение…",
         "attach_status_transcribing": "🎙 Расшифровываю звук…",
+        "attachment_invalid_id": "Неверный id сообщения для просмотра вложения.",
+        "attachment_message_not_found": "Сообщение не найдено.",
+        "attachment_missing": "В сообщении нет скачиваемого вложения.",
         "auto_reply_agent_notice": "↩️ Автоответ (агент, {label}) — <b>{chat}</b>, {sender}. Ответ отправлен.",
         "auto_reply_failed": "⚠️ Не смог автоответить: {error}",
         "auto_reply_no_answer": "⚠️ Автоответ по триггеру не дождался ответа агента.",
@@ -1260,7 +1272,7 @@ _LOCALES = {
         "hist_sticker": "🎭 Стикер: {path}",
         "hist_sticker_bare": "🎭 Стикер",
         "hist_unparsed": "[не удалось разобрать сообщение]",
-        "hist_video": "🎥 Видео",
+        "hist_video": "🎥 Видео (содержимое не загружено; чтобы посмотреть, вызови view_attachment с id этого сообщения)",
         "hist_video_note": "🎥 Кружок, расшифровка: {transcript}",
         "hist_voice": "🎤 Голосовое, расшифровка: {transcript}",
         "history_after": "Сообщения после реплая (id={id}), {count} шт.",
@@ -1513,6 +1525,9 @@ _LOCALES = {
         "asknet_usage": "<b>.asknet</b> — налаштування зв'язку з бекендом\n<code>.asknet token &lt;token&gt;</code> — токен relay (в особистому чаті!)\n<code>.asknet local &lt;instance_id&gt;</code> — бекенд на цьому ж хості\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> — бекенд у tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> — перевірити зв'язок\n<code>.asknet testbot &lt;id|off&gt;</code> — тестовий канал\nТі самі значення можна правити в <code>.cfg ClaudeAsk</code>.",
         "attach_status_loading": "📥 Завантажую вкладення…",
         "attach_status_transcribing": "🎙 Розшифровую звук…",
+        "attachment_invalid_id": "Некоректний id повідомлення для перегляду вкладення.",
+        "attachment_message_not_found": "Повідомлення не знайдено.",
+        "attachment_missing": "У повідомленні немає вкладення для завантаження.",
         "auto_reply_agent_notice": "↩️ Автовідповідь (агент, {label}) — <b>{chat}</b>, {sender}. Відповідь надіслано.",
         "auto_reply_failed": "⚠️ Не зміг автовідповісти: {error}",
         "auto_reply_no_answer": "⚠️ Автовідповідь за тригером не дочекалася відповіді агента.",
@@ -1620,7 +1635,7 @@ _LOCALES = {
         "hist_sticker": "🎭 Стікер: {path}",
         "hist_sticker_bare": "🎭 Стікер",
         "hist_unparsed": "[не вдалося розібрати повідомлення]",
-        "hist_video": "🎥 Відео",
+        "hist_video": "🎥 Відео (вміст не завантажено; щоб переглянути, виклич view_attachment з id цього повідомлення)",
         "hist_video_note": "🎥 Відеокружок, розшифровка: {transcript}",
         "hist_voice": "🎤 Голосове, розшифровка: {transcript}",
         "history_after": "Повідомлення після реплая (id={id}), {count} шт.",
@@ -1887,6 +1902,49 @@ async def _attachment_status(status, key):
             await status(_t(key))
         except Exception:
             pass
+
+
+_JARVIS_DATA_DIR = "/data"
+_WORKDIR_MARGIN = 256 * 1024 * 1024
+
+
+def _make_workdir(prefix, need_bytes=None):
+    """Choose a download directory with room for the attachment and overhead."""
+    temp_base = tempfile.gettempdir()
+    required = (need_bytes if need_bytes is not None else _WORKDIR_MARGIN) * 1.2 + _WORKDIR_MARGIN
+    data_base = os.path.join(_JARVIS_DATA_DIR, "jarvis_tmp")
+    for base in (temp_base, data_base, "/var/tmp"):
+        if base == data_base:
+            if not (os.environ.get("DOCKER") and os.path.isdir(_JARVIS_DATA_DIR)
+                    and os.access(_JARVIS_DATA_DIR, os.W_OK)):
+                continue
+            try:
+                os.makedirs(data_base, exist_ok=True)
+            except OSError:
+                continue
+        try:
+            if shutil.disk_usage(base).free < required:
+                continue
+        except OSError:
+            continue
+        if base != temp_base:
+            logging.info("Jarvis workdir base: %s", base)
+        if base == data_base:
+            try:
+                cutoff = time.time() - 24 * 60 * 60
+                with os.scandir(base) as entries:
+                    for entry in entries:
+                        try:
+                            if (entry.name.startswith("jarvis_") and entry.is_dir(follow_symlinks=False)
+                                    and entry.stat(follow_symlinks=False).st_mtime < cutoff):
+                                shutil.rmtree(entry.path, ignore_errors=True)
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+        return tempfile.mkdtemp(prefix=prefix, dir=base)
+
+    return tempfile.mkdtemp(prefix=prefix, dir=temp_base)
 
 
 LANGUAGE_ENDONYMS = {
@@ -2195,6 +2253,7 @@ CURRENT_CHAT_ARGUMENT = {
     "leave_chat": "target", "list_chat_members": "chat", "register_trigger": "chat",
     "remove_trigger": "chat", "edit_trigger": "chat", "list_triggers": "chat",
     "search_chat": "chat", "read_history": "chat", "forward_message": "to",
+    "view_attachment": "chat",
 }
 
 # Voice/audio transcription -- Mistral's Voxtral API (cloud, owner's own key,
@@ -2467,6 +2526,8 @@ class ClaudeAsk(loader.Module):
         # .stop has asked to abandon.
         self._active_requests = {}
         self._cancelled_requests = set()
+        self._view_attachment_semaphore = asyncio.Semaphore(1)
+        self._view_attachment_tasks = set()
         self.config = loader.ModuleConfig(
             loader.ConfigValue(
                 "backend_url", "",
@@ -3115,7 +3176,7 @@ class ClaudeAsk(loader.Module):
             return message
         return await message.respond("⏳")
 
-    async def _safe_edit(self, message, text, parse_mode=None):
+    async def _safe_edit(self, message, text, parse_mode=None, link_preview=True):
         """Edit one existing work message and never create a replacement.
 
         A transient edit FloodWait is awaited and retried on this same
@@ -3133,9 +3194,9 @@ class ClaudeAsk(loader.Module):
             for attempt in range(2):
                 try:
                     if mode:
-                        await message.edit(text, parse_mode=mode)
+                        await message.edit(text, parse_mode=mode, link_preview=link_preview)
                     else:
-                        await message.edit(text, parse_mode=None)
+                        await message.edit(text, parse_mode=None, link_preview=link_preview)
                     setattr(message, "_jarvis_edit_failed", False)
                     return message
                 except asyncio.CancelledError:
@@ -3473,17 +3534,40 @@ class ClaudeAsk(loader.Module):
                              if getattr(attr, "file_name", None)), "video.mp4")
                 duration = next((getattr(attr, "duration") for attr in attributes
                                  if getattr(attr, "duration", None) is not None), None)
-                workdir = tempfile.mkdtemp(prefix="jarvis_video_")
+                workdir = _make_workdir(prefix="jarvis_video_", need_bytes=size)
                 try:
                     source = os.path.join(workdir, "video.mp4")
                     try:
                         await _attachment_status(status, "attach_status_loading")
-                        await self._client.download_file(video, file=source)
+                        download_result = await self._client.download_file(video, file=source)
                     except Exception as error:
                         logging.warning("video download failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
                         return _t("video_download_failed_reason", error=_attachment_error(error))
-                    if not os.path.isfile(source) or not os.path.getsize(source):
-                        return _t("video_download_failed")
+                    exists = os.path.isfile(source)
+                    actual_size = os.path.getsize(source) if exists else 0
+                    if not actual_size:
+                        logging.warning(
+                            "video download_file produced no data for msg %s: result=%r exists=%s actual_size=%s declared_size=%s mime_type=%s dc_id=%s document_id=%s",
+                            getattr(msg, "id", None), download_result, exists, actual_size,
+                            getattr(video, "size", None), getattr(video, "mime_type", None),
+                            getattr(video, "dc_id", None), getattr(video, "id", None),
+                        )
+                        retry_error = None
+                        try:
+                            await self._client.download_media(msg, file=source)
+                        except Exception as error:
+                            retry_error = error
+                            logging.warning("video download_media failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
+                        exists = os.path.isfile(source)
+                        actual_size = os.path.getsize(source) if exists else 0
+                        if actual_size:
+                            logging.info("video download_media succeeded for msg %s: actual_size=%s", getattr(msg, "id", None), actual_size)
+                        else:
+                            logging.warning("video download_media produced no data for msg %s: exists=%s actual_size=%s", getattr(msg, "id", None), exists, actual_size)
+                            reason = _attachment_error(retry_error) if retry_error else (
+                                "file missing" if not exists else "empty file"
+                            )
+                            return _t("video_download_failed_reason", error=reason)
                     try:
                         path = await self._upload_file_to_relay(source, name)
                     except Exception:
@@ -3530,7 +3614,7 @@ class ClaudeAsk(loader.Module):
                         return _t("reply_file_failed_reason", error=_attachment_error(error))
                     transcript = await self._transcribe_voice(data, filename=fname)
                     return _t("reply_audio_file", name=fname, transcript=transcript)
-                workdir = tempfile.mkdtemp(prefix="jarvis_document_")
+                workdir = _make_workdir(prefix="jarvis_document_", need_bytes=getattr(msg.document, "size", None))
                 try:
                     source = os.path.join(workdir, "document")
                     try:
@@ -3618,7 +3702,7 @@ class ClaudeAsk(loader.Module):
                 for attr in getattr(m.document, "attributes", []):
                     if hasattr(attr, "file_name") and getattr(attr, "file_name", "") == filename:
                         ext = filename.split(".")[-1].lower() if "." in filename else ""
-                        workdir = tempfile.mkdtemp(prefix="jarvis_document_")
+                        workdir = _make_workdir(prefix="jarvis_document_", need_bytes=getattr(m.document, "size", None))
                         try:
                             source = os.path.join(workdir, "document")
                             await self._client.download_file(m.document, file=source)
@@ -3742,20 +3826,26 @@ class ClaudeAsk(loader.Module):
                     if kind == "video_note":
                         data = await self._client.download_file(message.video_note, bytes)
                         return await self._transcribe_video_note(data)
-            except Exception:
+            except Exception as error:
+                logging.warning("history media fetch failed: kind=%s message_id=%s %s: %s",
+                                kind, message.id, type(error).__name__, error)
                 return None
 
         tasks = [
-            (message.id, asyncio.create_task(fetch(message, kind)))
+            (message.id, kind, asyncio.create_task(fetch(message, kind)))
             for message in messages
             if (kind := self._history_media_kind(message))
         ]
         if not tasks:
             return {}
-        values = await asyncio.gather(*(task for _, task in tasks), return_exceptions=True)
+        values = await asyncio.gather(*(task for _, _, task in tasks), return_exceptions=True)
+        for (message_id, kind, _), value in zip(tasks, values):
+            if isinstance(value, Exception):
+                logging.warning("history media gather failed: kind=%s message_id=%s %s: %s",
+                                kind, message_id, type(value).__name__, value)
         return {
             message_id: None if isinstance(value, Exception) else value
-            for (message_id, _), value in zip(tasks, values)
+            for (message_id, _, _), value in zip(tasks, values)
         }
 
     async def _format_messages(self, msgs, name_cache=None, char_limit=1000):
@@ -4146,7 +4236,7 @@ class ClaudeAsk(loader.Module):
         with RELAY_OPENER.open(req, timeout=3) as r:
             return json.loads(r.read())
 
-    async def _poll_progress_and_result(self, message, req_id, animate=False):
+    async def _poll_progress_and_result(self, message, req_id, animate=False, timeout_s=POLL_TIMEOUT_S):
         """Live-edits `message` with claude_watcher's streamed progress
         (thought/tool-call blocks) until it signals done, then returns
         (message, answer, thoughts, generated_image_paths) -- thoughts is
@@ -4187,7 +4277,7 @@ class ClaudeAsk(loader.Module):
         # call now that the actual bug is gone; re-flag FloodWait if it
         # ever resurfaces at this speed specifically.
         sleep_s = 0.5 if animate else 1
-        deadline = time.monotonic() + POLL_TIMEOUT_S
+        deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
             await asyncio.sleep(min(sleep_s, max(0, deadline - time.monotonic())))
             if req_id in self._cancelled_requests:
@@ -4223,12 +4313,12 @@ class ClaudeAsk(loader.Module):
                 return message, d.get("answer"), (d.get("thoughts") or []), (d.get("generated_image_paths") or [])
             progress = d.get("progress")
             if progress and progress != last_progress:
-                message = await self._safe_edit(message, progress, parse_mode="html")
+                message = await self._safe_edit(message, progress, parse_mode="html", link_preview=False)
                 last_progress = progress
             elif animate and not last_progress:
                 frame = THINKING_SPINNER_FRAMES[frame_i % len(THINKING_SPINNER_FRAMES)]
                 frame_i += 1
-                message = await self._safe_edit(message, f"{_h(frame)} Thinking", parse_mode="html")
+                message = await self._safe_edit(message, f"{_h(frame)} Thinking", parse_mode="html", link_preview=False)
         return message, None, [], []
 
     # The last of the text markers (SEARCH_CHAT/READ_HISTORY/LIST_TRIGGERS)
@@ -5241,6 +5331,8 @@ class ClaudeAsk(loader.Module):
         if isinstance(confirm_users, (str, int)):
             confirm_users = [confirm_users]
         allowed_tools = None
+        if "progress" in spec and not isinstance(spec["progress"], bool):
+            return None, "progress должен быть true или false"
         if "allowed_tools" in spec:
             raw_allowed_tools = spec.get("allowed_tools")
             if raw_allowed_tools is None:
@@ -5293,6 +5385,7 @@ class ClaudeAsk(loader.Module):
             # matched.  Opting in supplies the same fresh chat context as an
             # interactive .ask without advancing its history cursor.
             "include_chat_context": bool(spec.get("include_chat_context")),
+            "progress": spec.get("progress", True),
             # action=confirm only: extra people (id or @username) allowed to
             # press THIS trigger's Удалить/Оставить buttons, on top of the
             # owner (always) and -- if target routed the card externally --
@@ -5795,46 +5888,88 @@ class ClaudeAsk(loader.Module):
         # against repeats of themselves.
         async with self._agent_trigger_lock(message.chat_id):
             self._agent_turn_sent[str(message.chat_id)] = False
-            chat_context, context_anchor = (
-                await self._build_trigger_chat_context(trig, message)
-                if trig.get("include_chat_context") else (None, None)
-            )
-            req_id = str(uuid.uuid4())
-            enqueued, _ = await self._enqueue_async(
-                question, message.chat_id, req_id, "chat",
-                topic_id=self._topic_of(message),
-                requester_id=self._trigger_requester_id(trig, message),
-                session_chat_id=session_chat_id,
-                chat_context=chat_context,
-            )
+            plate = None
+            if trig.get("progress", True):
+                try:
+                    plate = await message.reply("⏳")
+                except Exception:
+                    pass
+            try:
+                chat_context, context_anchor = (
+                    await self._build_trigger_chat_context(trig, message)
+                    if trig.get("include_chat_context") else (None, None)
+                )
+                req_id = str(uuid.uuid4())
+                enqueued, _ = await self._enqueue_async(
+                    question, message.chat_id, req_id, "chat",
+                    topic_id=self._topic_of(message),
+                    requester_id=self._trigger_requester_id(trig, message),
+                    session_chat_id=session_chat_id,
+                    chat_context=chat_context,
+                )
+            except BaseException:
+                # The plate was already posted: never leave a dangling "⏳".
+                if plate is not None:
+                    try:
+                        await plate.delete()
+                    except Exception:
+                        pass
+                raise
             if not enqueued:
                 # The sibling backend may still use the legacy owner
                 # requester for trigger fallbacks. Fail closed instead of
                 # handing an autonomous trigger to an unsafe implementation.
+                if plate is not None:
+                    try:
+                        await plate.delete()
+                    except Exception:
+                        pass
                 return
             self._commit_trigger_context_anchor(context_anchor)
-            self._active_requests[req_id] = {"chat_id": str(message.chat_id), "work_message_id": None}
+            self._active_requests[req_id] = {
+                "chat_id": str(message.chat_id), "work_message_id": getattr(plate, "id", None),
+            }
             try:
-                answer, _thoughts = await self._poll_result_silent(
-                    req_id, timeout_s=POLL_TIMEOUT_S if instruction or trig.get("allowed_tools") else 60,
-                )
+                timeout_s = POLL_TIMEOUT_S if instruction or trig.get("allowed_tools") else 60
+                if plate is None:
+                    answer, thoughts = await self._poll_result_silent(req_id, timeout_s=timeout_s)
+                else:
+                    plate, answer, thoughts, _ = await self._poll_progress_and_result(
+                        plate, req_id, animate=False, timeout_s=timeout_s,
+                    )
             finally:
                 self._finish_request(req_id)
+        async def delete_plate():
+            if plate is not None:
+                try:
+                    await plate.delete()
+                except Exception:
+                    pass
         if answer is CANCELLED:
+            await delete_plate()
             await self._notify_topic(
                 "moderation", _t("auto_reply_stopped", id=_h(trig.get("id", "?"))),
             )
             return True
         if not answer or self._backend_failed(answer):
+            await delete_plate()
             await self._notify_topic("moderation", _t("auto_reply_no_answer"))
             return False
         if self._agent_turn_sent.pop(str(message.chat_id), False):
+            await delete_plate()
             # The model already delivered its answer through send_message.
             # Its short final acknowledgement is not a second reply for the
             # person who just received that answer.
             return True
         try:
-            await message.reply(answer)
+            if plate is not None:
+                await self._dispatch_answer(message, message.chat_id, question, "chat", 0,
+                                            plate, answer, thoughts, show_question=False)
+                if getattr(plate, "_jarvis_edit_failed", False):
+                    await message.reply(answer, link_preview=False)
+                    await delete_plate()
+            else:
+                await message.reply(answer, link_preview=False)
         except Exception as e:
             await self._notify_topic("moderation", _t("auto_reply_send_failed", error=_h(str(e))))
             return False
@@ -6632,6 +6767,11 @@ class ClaudeAsk(loader.Module):
                 result = (
                     f"{INTERNAL_TOOL_RESULT_PREFIX} " + _t("tool_no_current_chat", argument=CURRENT_CHAT_ARGUMENT[tool])
                 )
+            elif tool == "view_attachment":
+                task = asyncio.create_task(self._run_view_attachment_tool(req_id, args, chat_id))
+                self._view_attachment_tasks.add(task)
+                task.add_done_callback(self._view_attachment_tasks.discard)
+                return
             elif tool == "resolve_person":
                 result = await self._resolve_person(args.get("query", ""))
             elif tool == "create_group":
@@ -6719,6 +6859,22 @@ class ClaudeAsk(loader.Module):
         if req_id:
             try:
                 await loop.run_in_executor(None, self._post_tool_call_result, req_id, result)
+            except Exception:
+                pass
+
+    async def _run_view_attachment_tool(self, req_id, args, chat_id):
+        try:
+            async with self._view_attachment_semaphore:
+                result = await self._view_attachment_action(
+                    args.get("chat", ""), args.get("message_id"), chat_id,
+                )
+        except Exception as error:
+            result = _t("tool_error", tool="view_attachment", error=error)
+        if req_id:
+            try:
+                await asyncio.get_running_loop().run_in_executor(
+                    None, self._post_tool_call_result, req_id, result,
+                )
             except Exception:
                 pass
 
@@ -6864,6 +7020,19 @@ class ClaudeAsk(loader.Module):
         return await self._render_history_page(
             ordered, _t("history_count", count=len(ordered)), until_id=ordered[-1].id if ordered else None,
         )
+
+    async def _view_attachment_action(self, chat_arg, message_id, chat_id):
+        if isinstance(message_id, bool) or not isinstance(message_id, int) or message_id <= 0:
+            return _t("attachment_invalid_id")
+        target = await self._resolve_any_chat_target(chat_arg, chat_id) if chat_arg else int(chat_id)
+        if target is None:
+            return _t("chat_not_found", chat=chat_arg)
+        messages = await self._client.get_messages(target, ids=[message_id])
+        msg = messages[0] if messages else None
+        if msg is None:
+            return _t("attachment_message_not_found")
+        text = await self._describe_attachment(msg)
+        return text or _t("attachment_missing")
 
     async def _forward_message_action(self, chat_arg, message_id, to_arg, chat_id):
         """Real forward_message MCP tool handler. Native Telegram forward
@@ -7062,7 +7231,8 @@ class ClaudeAsk(loader.Module):
         await self._dispatch_answer(message, chat_id, orig_question, mode, round_num, work_message, answer, thoughts)
         await self._send_generated_images(chat_id, generated_image_paths)
 
-    async def _dispatch_answer(self, message, chat_id, orig_question, mode, round_num, work_message, answer, thoughts):
+    async def _dispatch_answer(self, message, chat_id, orig_question, mode, round_num, work_message, answer, thoughts,
+                               show_question=True):
         """Everything _do_ask does once it actually HAS an answer from
         claude_watcher.py -- split out so an autonomous trigger firing
         (_fire_agent_action) can reuse it too, without going through
@@ -7107,14 +7277,15 @@ class ClaudeAsk(loader.Module):
             answer = _strip_inline_citations(answer)
         answer = _md_links_to_html(answer)
         recap = "".join(f"\n<blockquote>🤔 {_h(t)}</blockquote>" for t in thoughts)
-        final_text = f"<blockquote>💬 {_h(orig_question)}</blockquote>{recap}\n🤖 {answer}"
+        question_line = f"<blockquote>💬 {_h(orig_question)}</blockquote>" if show_question else ""
+        final_text = f"{question_line}{recap.lstrip() if not show_question else recap}\n🤖 {answer}".lstrip()
         if len(final_text) <= self.TELEGRAM_TEXT_LIMIT:
-            await self._safe_edit(work_message, final_text, parse_mode="html")
+            await self._safe_edit(work_message, final_text, parse_mode="html", link_preview=False)
             return
         await self._safe_edit(work_message, _t("answer_in_parts"), parse_mode="html")
         prefix = _t("answer_edit_failed") + "\n" if getattr(work_message, "_jarvis_edit_failed", False) else ""
         for start in range(0, len(answer), self.TELEGRAM_TEXT_LIMIT):
-            await work_message.respond(prefix + answer[start:start + self.TELEGRAM_TEXT_LIMIT])
+            await work_message.respond(prefix + answer[start:start + self.TELEGRAM_TEXT_LIMIT], link_preview=False)
             prefix = ""
 
     # -- Commands -------------------------------------------------------------
