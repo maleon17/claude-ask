@@ -1,4 +1,4 @@
-# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 fb01c4a8a3c2);
+# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 8432575f94f3);
 # change the template there and run module/build.py.
 # ClaudeAsk — .ask .search .translate + Jarvis persona, Claude Code backend
 #
@@ -341,6 +341,7 @@ _LOCALES = {
         "trig_bad_engine": "ungültiger engine: {engine} (erwartet wurde claude oder codex)",
         "trig_bad_kind": "ungültiger kind/action: {spec}",
         "trig_bad_report_to": "report_to für action=agent muss origin oder notify sein",
+        "trig_bad_scope": "Unbekannter Trigger-Scope: {scope}. Verwende here oder global.",
         "trig_bad_session": "session muss origin oder here sein",
         "trig_chat_not_found": "Chat „{chat}“ für den Trigger nicht gefunden.",
         "trig_confirmers": "bestätigen dürfen: ",
@@ -351,11 +352,21 @@ _LOCALES = {
         "trig_edit_failed": "Konnte die Änderung nicht anwenden: {error}",
         "trig_edited": "✅ Trigger {id} geändert ({fields}).",
         "trig_edited_notice": "✏️ Trigger [{id}] geändert\nChat: „{chat}“",
+        "trig_field_as_bot": "als Bot: ",
+        "trig_field_include_chat_context": "Chatkontext: ",
+        "trig_field_instruction": "Anweisung: ",
+        "trig_field_reply_text": "Antworttext: ",
+        "trig_field_template": "Vorlage: ",
+        "trig_field_verify": "Prüfung: ",
+        "trig_hidden": "Text verborgen 🔒",
+        "trig_hidden_skipped": "übersprungen: verborgene Felder: {fields}",
         "trig_list_empty": "Es gibt keine aktiven Trigger.",
         "trig_list_header": "Aktive Trigger:",
         "trig_list_line": "- id={id}, [{engine}] Chat „{chat}“, {kind} → {action}: {label}",
         "trig_list_report": "Bericht: {value}",
         "trig_list_session": "Sitzung: {value}",
+        "trig_more_chars": "… {n} weitere Zeichen",
+        "trig_more_words": "… {n} weitere",
         "trig_none_created": "Es wurde kein einziger Trigger erstellt: {errors}",
         "trig_not_found": "kein Trigger mit dieser id gefunden: {id}",
         "trig_notify_notice": "🔔 Trigger ({labels}) – <b>{chat}</b>, {sender}:",
@@ -376,6 +387,7 @@ _LOCALES = {
         "trig_trusted": "Vertraute: ",
         "trig_unknown_chat": "UNBEKANNTER CHAT (defekter Schlüssel {key})",
         "trig_updates_empty": "updates ist leer, es gibt nichts zu ändern.",
+        "trig_use_global": "Trigger {id} ist in einem anderen Chat; verwende scope=global.",
         "trig_words": "Wörter: ",
         "trigger_word": "Trigger",
         "ts_bad_state": "Tailscale ist im Zustand {state}, siehe {log}",
@@ -704,6 +716,7 @@ _LOCALES = {
         "trig_bad_engine": "invalid engine: {engine} (expected claude or codex)",
         "trig_bad_kind": "invalid kind/action: {spec}",
         "trig_bad_report_to": "report_to for action=agent must be origin or notify",
+        "trig_bad_scope": "Invalid trigger scope: {scope}. Use here or global.",
         "trig_bad_session": "session must be origin or here",
         "trig_chat_not_found": "Did not find the chat \"{chat}\" for the trigger.",
         "trig_confirmers": "may confirm: ",
@@ -714,11 +727,21 @@ _LOCALES = {
         "trig_edit_failed": "Could not apply the change: {error}",
         "trig_edited": "✅ Trigger {id} changed ({fields}).",
         "trig_edited_notice": "✏️ Trigger [{id}] changed\nChat: \"{chat}\"",
+        "trig_field_as_bot": "as bot: ",
+        "trig_field_include_chat_context": "include chat context: ",
+        "trig_field_instruction": "instruction: ",
+        "trig_field_reply_text": "reply text: ",
+        "trig_field_template": "template: ",
+        "trig_field_verify": "verify: ",
+        "trig_hidden": "text hidden 🔒",
+        "trig_hidden_skipped": "skipped hidden fields: {fields}",
         "trig_list_empty": "There are no active triggers.",
         "trig_list_header": "Active triggers:",
         "trig_list_line": "- id={id}, [{engine}] chat \"{chat}\", {kind} → {action}: {label}",
         "trig_list_report": "report: {value}",
         "trig_list_session": "session: {value}",
+        "trig_more_chars": "… {n} more characters",
+        "trig_more_words": "… {n} more",
         "trig_none_created": "No trigger was created: {errors}",
         "trig_not_found": "no trigger with this id: {id}",
         "trig_notify_notice": "🔔 Trigger ({labels}) in <b>{chat}</b>, {sender}:",
@@ -739,6 +762,7 @@ _LOCALES = {
         "trig_trusted": "trusted: ",
         "trig_unknown_chat": "UNKNOWN CHAT (broken key {key})",
         "trig_updates_empty": "updates is empty; there is nothing to change.",
+        "trig_use_global": "Trigger {id} is in another chat; use scope=global.",
         "trig_words": "words: ",
         "trigger_word": "trigger",
         "ts_bad_state": "Tailscale is in state {state}, see {log}",
@@ -1067,6 +1091,7 @@ _LOCALES = {
         "trig_bad_engine": "дұрыс емес engine: {engine} (claude немесе codex күтілді)",
         "trig_bad_kind": "дұрыс емес kind/action: {spec}",
         "trig_bad_report_to": "action=agent үшін report_to origin немесе notify болуы керек",
+        "trig_bad_scope": "Триггер scope мәні белгісіз: {scope}. here немесе global қолданыңыз.",
         "trig_bad_session": "session origin немесе here болуы керек",
         "trig_chat_not_found": "Триггер үшін «{chat}» чатын таппадым.",
         "trig_confirmers": "растай алады: ",
@@ -1077,11 +1102,21 @@ _LOCALES = {
         "trig_edit_failed": "Өзгертуді қолдана алмадым: {error}",
         "trig_edited": "✅ {id} триггері өзгертілді ({fields}).",
         "trig_edited_notice": "✏️ [{id}] триггері өзгертілді\nЧат: «{chat}»",
+        "trig_field_as_bot": "бот ретінде: ",
+        "trig_field_include_chat_context": "чат контексті: ",
+        "trig_field_instruction": "нұсқау: ",
+        "trig_field_reply_text": "жауап мәтіні: ",
+        "trig_field_template": "үлгі: ",
+        "trig_field_verify": "тексеру: ",
+        "trig_hidden": "мәтін жасырылды 🔒",
+        "trig_hidden_skipped": "өткізілді: жасырын өрістер: {fields}",
         "trig_list_empty": "Белсенді триггерлер жоқ.",
         "trig_list_header": "Белсенді триггерлер:",
         "trig_list_line": "- id={id}, [{engine}] чат «{chat}», {kind} → {action}: {label}",
         "trig_list_report": "есеп: {value}",
         "trig_list_session": "сессия: {value}",
+        "trig_more_chars": "… тағы {n} таңба",
+        "trig_more_words": "… тағы {n}",
         "trig_none_created": "Бірде-бір триггер жасалмады: {errors}",
         "trig_not_found": "осы id-мен триггер табылмады: {id}",
         "trig_notify_notice": "🔔 Триггер ({labels}) — <b>{chat}</b>, {sender}:",
@@ -1102,6 +1137,7 @@ _LOCALES = {
         "trig_trusted": "сенімділер: ",
         "trig_unknown_chat": "БЕЛГІСІЗ ЧАТ (бұзылған кілт {key})",
         "trig_updates_empty": "updates бос, өзгертетін ештеңе жоқ.",
+        "trig_use_global": "{id} триггері басқа чатта; scope=global қолданыңыз.",
         "trig_words": "сөздер: ",
         "trigger_word": "триггер",
         "ts_bad_state": "Tailscale {state} күйінде, {log} қара",
@@ -1430,6 +1466,7 @@ _LOCALES = {
         "trig_bad_engine": "некорректный engine: {engine} (ожидался claude или codex)",
         "trig_bad_kind": "некорректный kind/action: {spec}",
         "trig_bad_report_to": "report_to для action=agent должен быть origin или notify",
+        "trig_bad_scope": "Неизвестный scope триггера: {scope}. Используй here или global.",
         "trig_bad_session": "session должен быть origin или here",
         "trig_chat_not_found": "Не нашёл чат «{chat}» для триггера.",
         "trig_confirmers": "подтверждать могут: ",
@@ -1440,11 +1477,21 @@ _LOCALES = {
         "trig_edit_failed": "Не смог применить правку: {error}",
         "trig_edited": "✅ Триггер {id} изменён ({fields}).",
         "trig_edited_notice": "✏️ Изменён триггер [{id}]\nЧат: «{chat}»",
+        "trig_field_as_bot": "от бота: ",
+        "trig_field_include_chat_context": "контекст чата: ",
+        "trig_field_instruction": "инструкция: ",
+        "trig_field_reply_text": "текст ответа: ",
+        "trig_field_template": "шаблон: ",
+        "trig_field_verify": "проверка: ",
+        "trig_hidden": "текст скрыт 🔒",
+        "trig_hidden_skipped": "пропущено: скрытые поля: {fields}",
         "trig_list_empty": "Активных триггеров нет.",
         "trig_list_header": "Активные триггеры:",
         "trig_list_line": "- id={id}, [{engine}] чат «{chat}», {kind} → {action}: {label}",
         "trig_list_report": "отчёт: {value}",
         "trig_list_session": "сессия: {value}",
+        "trig_more_chars": "… ещё {n} симв.",
+        "trig_more_words": "… ещё {n}",
         "trig_none_created": "Ни один триггер не создан: {errors}",
         "trig_not_found": "триггер с этим id не найден: {id}",
         "trig_notify_notice": "🔔 Триггер ({labels}) — <b>{chat}</b>, {sender}:",
@@ -1465,6 +1512,7 @@ _LOCALES = {
         "trig_trusted": "доверенные: ",
         "trig_unknown_chat": "НЕИЗВЕСТНЫЙ ЧАТ (битый ключ {key})",
         "trig_updates_empty": "updates пуст, нечего менять.",
+        "trig_use_global": "Триггер {id} в другом чате; используй scope=global.",
         "trig_words": "слова: ",
         "trigger_word": "триггер",
         "ts_bad_state": "Tailscale в состоянии {state}, см. {log}",
@@ -1793,6 +1841,7 @@ _LOCALES = {
         "trig_bad_engine": "некоректний engine: {engine} (очікувався claude або codex)",
         "trig_bad_kind": "некоректний kind/action: {spec}",
         "trig_bad_report_to": "report_to для action=agent має бути origin або notify",
+        "trig_bad_scope": "Невідомий scope тригера: {scope}. Використай here або global.",
         "trig_bad_session": "session має бути origin або here",
         "trig_chat_not_found": "Не знайшов чат «{chat}» для тригера.",
         "trig_confirmers": "підтверджувати можуть: ",
@@ -1803,11 +1852,21 @@ _LOCALES = {
         "trig_edit_failed": "Не зміг застосувати правку: {error}",
         "trig_edited": "✅ Тригер {id} змінено ({fields}).",
         "trig_edited_notice": "✏️ Змінено тригер [{id}]\nЧат: «{chat}»",
+        "trig_field_as_bot": "від бота: ",
+        "trig_field_include_chat_context": "контекст чату: ",
+        "trig_field_instruction": "інструкція: ",
+        "trig_field_reply_text": "текст відповіді: ",
+        "trig_field_template": "шаблон: ",
+        "trig_field_verify": "перевірка: ",
+        "trig_hidden": "текст приховано 🔒",
+        "trig_hidden_skipped": "пропущено: приховані поля: {fields}",
         "trig_list_empty": "Активних тригерів немає.",
         "trig_list_header": "Активні тригери:",
         "trig_list_line": "- id={id}, [{engine}] чат «{chat}», {kind} → {action}: {label}",
         "trig_list_report": "звіт: {value}",
         "trig_list_session": "сесія: {value}",
+        "trig_more_chars": "… ще {n} симв.",
+        "trig_more_words": "… ще {n}",
         "trig_none_created": "Жодного тригера не створено: {errors}",
         "trig_not_found": "тригер з цим id не знайдено: {id}",
         "trig_notify_notice": "🔔 Тригер ({labels}) — <b>{chat}</b>, {sender}:",
@@ -1828,6 +1887,7 @@ _LOCALES = {
         "trig_trusted": "довірені: ",
         "trig_unknown_chat": "НЕВІДОМИЙ ЧАТ (битий ключ {key})",
         "trig_updates_empty": "updates порожній, нічого змінювати.",
+        "trig_use_global": "Тригер {id} в іншому чаті; використай scope=global.",
         "trig_words": "слова: ",
         "trigger_word": "тригер",
         "ts_bad_state": "Tailscale у стані {state}, див. {log}",
@@ -2892,6 +2952,25 @@ class ClaudeAsk(loader.Module):
         ) or target_chat == current_chat
 
     @staticmethod
+    def _trigger_global_requested(args):
+        return str(args.get("scope") or "").strip().lower() == "global" or str(args.get("chat") or "").strip().lower() in (
+            "all", "everywhere", "все", "везде", "всех", "любой", "любые",
+        )
+
+    async def _trigger_scope(self, scope, chat_arg, chat_id):
+        scope = str(scope or "").strip().lower()
+        if scope not in ("", "here", "global"):
+            return None, None, _t("trig_bad_scope", scope=scope)
+        all_chats = self._trigger_global_requested({"scope": scope, "chat": chat_arg})
+        target = (int(chat_id) if chat_id else None) if str(chat_arg or "").strip().lower() in (
+            "all", "everywhere", "все", "везде", "всех", "любой", "любые",
+        ) else await self._resolve_any_chat_target(chat_arg, chat_id)
+        if target is None and not all_chats:
+            return None, None, _t("trig_chat_not_found", chat=chat_arg)
+        effective = "global" if all_chats or (target is not None and str(target) != str(chat_id)) else "here"
+        return effective, target, None
+
+    @staticmethod
     def _trigger_target_is_current_chat(target, chat_id, topic_id=None):
         current_chat = str(chat_id or "").strip()
         target = str(target or "").strip()
@@ -2944,7 +3023,9 @@ class ClaudeAsk(loader.Module):
             if trig is None or tool not in self._trigger_allowed_tools(trig):
                 return False
             if tool in ("edit_trigger", "remove_trigger", "list_triggers"):
-                return self._chat_arg_is_current(args.get("chat"), chat_id)
+                return not self._trigger_global_requested(args) and self._chat_arg_is_current(args.get("chat"), chat_id)
+            if tool == "register_trigger" and self._trigger_global_requested(args):
+                return False
             if tool in HISTORY_TOOLS:
                 return self._chat_arg_is_current(args.get("chat"), chat_id)
             if tool in TRIGGER_LOCAL_SEND_TOOLS:
@@ -2973,7 +3054,7 @@ class ClaudeAsk(loader.Module):
             # lookup tools keep their existing behavior.
             if tool in PUBLIC_TOOLS:
                 if tool == "list_triggers":
-                    return self._chat_arg_is_current(args.get("chat"), chat_id)
+                    return not self._trigger_global_requested(args) and self._chat_arg_is_current(args.get("chat"), chat_id)
                 if tool in HISTORY_TOOLS:
                     return self._chat_arg_is_current(args.get("chat"), chat_id)
                 return True
@@ -5413,7 +5494,7 @@ class ClaudeAsk(loader.Module):
             trig["session"] = session
         return trig, None
 
-    async def _register_trigger_action(self, chat_arg, specs, chat_id, anchor_msg_id=None):
+    async def _register_trigger_action(self, chat_arg, specs, chat_id, anchor_msg_id=None, scope=""):
         """Real register_trigger MCP tool handler (was the REGISTER_TRIGGER
         text marker). `specs` arrives as a real list of dicts now (MCP's
         own JSON-schema typing), not a JSON string to parse -- the old
@@ -5429,7 +5510,9 @@ class ClaudeAsk(loader.Module):
         flat cross-chat 'notify' topic."""
         if isinstance(specs, dict):
             specs = [specs]
-        chat_target = await self._resolve_any_chat_target(chat_arg, chat_id)
+        effective, chat_target, scope_error = await self._trigger_scope(scope, chat_arg, chat_id)
+        if scope_error:
+            return scope_error
         if chat_target is None:
             return _t("trig_chat_not_found", chat=chat_arg)
 
@@ -5465,7 +5548,7 @@ class ClaudeAsk(loader.Module):
         err_note = "\n" + _t("trig_skipped", errors="; ".join(errors)) if errors else ""
         return _t("trig_registered", chat=chat_label) + "\n" + "\n".join(lines) + err_note
 
-    async def _edit_trigger_action(self, trig_id, updates, chat_arg, chat_id, requester_id=None):
+    async def _edit_trigger_action(self, trig_id, updates, chat_arg, chat_id, requester_id=None, scope=""):
         """Real edit_trigger MCP tool handler. Patches an existing trigger
         (found by id within the requested chat) in place instead of the
         remove_trigger+register_trigger churn -- that round trip loses the
@@ -5494,21 +5577,27 @@ class ClaudeAsk(loader.Module):
         one no longer describes it."""
         if not isinstance(updates, dict) or not updates:
             return _t("trig_updates_empty")
-        chat_target = await self._resolve_any_chat_target(chat_arg, chat_id)
-        if chat_target is None:
-            return _t("trig_chat_not_found", chat=chat_arg)
-        chat_key = str(chat_target)
+        effective, chat_target, scope_error = await self._trigger_scope(scope, chat_arg, chat_id)
+        if scope_error:
+            return scope_error
+        chat_key = str(chat_target if chat_target is not None else chat_id)
         triggers = self._get_triggers()
-        t = self._find_trigger_in_chat(trig_id, chat_target)
+        t = self._find_trigger_in_chat(trig_id, chat_key)
         if t is None and await self._is_owner_requester(requester_id):
             alt_key = self._owner_trigger_chat_key(trig_id)
             if alt_key is not None:
+                if effective == "here":
+                    return _t("trig_use_global", id=trig_id)
                 chat_key = alt_key
-                t = next(
-                    (c for c in triggers.get(chat_key, []) if c.get("id") == trig_id), None
-                )
+                t = next((c for c in triggers.get(chat_key, []) if c.get("id") == trig_id), None)
         if t is None:
             return _t("trig_not_found", id=trig_id)
+        hidden = {" ".join(_LOCALES[lang]["trig_hidden"].split()) for lang in ("en", "ru", "uk", "de", "kk")}
+        skipped = [key for key, value in updates.items() if isinstance(value, str) and " ".join(value.split()) in hidden]
+        updates = {key: value for key, value in updates.items() if key not in skipped}
+        skipped_note = (" " + _t("trig_hidden_skipped", fields=", ".join(skipped))) if skipped else ""
+        if not updates:
+            return _t("trig_edited", id=trig_id, fields="—") + skipped_note
         trigs = triggers.get(chat_key, [])
         i = next(i for i, candidate in enumerate(trigs) if candidate.get("id") == trig_id)
         merged_spec = {**t, **updates}
@@ -5540,9 +5629,9 @@ class ClaudeAsk(loader.Module):
             "moderation",
             _t("trig_edited_notice", id=_h(trig_id), chat=_h(chat_label)) + "\n" + "\n".join(changed_lines),
         )
-        return _t("trig_edited", id=trig_id, fields=", ".join(updates.keys()))
+        return _t("trig_edited", id=trig_id, fields=", ".join(updates.keys())) + skipped_note
 
-    async def _list_triggers(self, chat_arg, chat_id):
+    async def _list_triggers(self, chat_arg, chat_id, scope="", owner=False):
         """Real list_triggers MCP tool handler (was the LIST_TRIGGERS text
         marker, part of the old round-trip family).
 
@@ -5556,11 +5645,12 @@ class ClaudeAsk(loader.Module):
         error, because the model reasonably reused register_trigger's own
         "empty = here" rule."""
         triggers = self._get_triggers()
-        chat_norm = (chat_arg or "").strip().lower()
-        if chat_norm in ("all", "everywhere", "все", "везде", "всех", "любой", "любые"):
+        effective, chat_target, scope_error = await self._trigger_scope(scope, chat_arg, chat_id)
+        if scope_error:
+            return scope_error
+        if effective == "global":
             items = [(cid, t) for cid, trigs in triggers.items() for t in trigs]
         else:
-            chat_target = await self._resolve_any_chat_target(chat_arg, chat_id)
             items = [(chat_target, t) for t in triggers.get(str(chat_target), [])] if chat_target is not None else []
         if not items:
             return _t("trig_list_empty")
@@ -5596,16 +5686,23 @@ class ClaudeAsk(loader.Module):
                 line += "\n  " + _t("trig_list_session", value=t["session"])
             if t.get("kind") in ("keyword", "link") and t.get("value"):
                 values = t["value"] if isinstance(t["value"], list) else [t["value"]]
-                line += "\n  " + _t("trig_words") + ", ".join(map(str, values))
+                words = ", ".join(map(str, values[:40]))
+                while len(words) > 600:
+                    words = words.rsplit(", ", 1)[0] if ", " in words else words[:600]
+                shown = len(words.split(", ")) if words else 0
+                line += "\n  " + _t("trig_words") + words
+                if len(values) > shown:
+                    line += _t("trig_more_words", n=len(values) - shown)
+            hidden_text = _t("trig_hidden")
             exempt_bits = []
             if t.get("only_senders"):
-                exempt_bits.append(_t("trig_only_from") + ", ".join(t["only_senders"]))
+                exempt_bits.append(_t("trig_only_from") + (hidden_text if effective == "global" else ", ".join(t["only_senders"])))
             if t.get("trusted_senders"):
-                exempt_bits.append(_t("trig_trusted") + ", ".join(t["trusted_senders"]))
+                exempt_bits.append(_t("trig_trusted") + (hidden_text if effective == "global" else ", ".join(t["trusted_senders"])))
             if t.get("skip_admins"):
                 exempt_bits.append(_t("trig_skip_admins"))
             if t.get("confirm_users"):
-                exempt_bits.append(_t("trig_confirmers") + ", ".join(t["confirm_users"]))
+                exempt_bits.append(_t("trig_confirmers") + (hidden_text if effective == "global" else ", ".join(t["confirm_users"])))
             if "allowed_tools" in t:
                 allowed = t.get("allowed_tools") or []
                 if isinstance(allowed, (list, tuple, set, frozenset)):
@@ -5614,28 +5711,42 @@ class ClaudeAsk(loader.Module):
                     allowed = str(allowed)
                 exempt_bits.append(_t("trig_allowed_tools") + allowed)
             if t.get("target"):
-                exempt_bits.append("target: " + str(t["target"]))
+                exempt_bits.append("target: " + (hidden_text if effective == "global" else str(t["target"])))
             if exempt_bits:
                 line += " [" + "; ".join(exempt_bits) + "]"
+            for key in ("verify", "instruction", "reply_text", "template", "include_chat_context", "as_bot"):
+                if key not in t or t[key] is None:
+                    continue
+                value = str(t[key])
+                if key in ("instruction", "reply_text", "template") and (effective == "global" or not owner):
+                    # The owner's own notes are shown only to the owner and only for this chat.
+                    value = hidden_text
+                elif key in ("instruction", "reply_text", "template"):
+                    limit = 600 if key == "instruction" else 300
+                    if len(value) > limit:
+                        value = value[:limit] + _t("trig_more_chars", n=len(value) - limit)
+                line += "\n  " + _t("trig_field_" + key) + value
             lines.append(line)
         return _t("trig_list_header") + "\n" + "\n".join(lines)
 
-    async def _remove_trigger_action(self, trig_id, chat_arg, chat_id, requester_id=None):
+    async def _remove_trigger_action(self, trig_id, chat_arg, chat_id, requester_id=None, scope=""):
         """Real remove_trigger MCP tool handler (was the REMOVE_TRIGGER
         text marker). For non-owner requesters the id is looked up only in
         the requested chat -- an id from another chat is not a permission to
         remove it. The OWNER's own request falls back to a cross-chat id
         lookup when the id isn't in the resolved chat, so "снеси триггер X"
         works without having to name the chat X lives in."""
-        chat_target = await self._resolve_any_chat_target(chat_arg, chat_id)
-        if chat_target is None:
-            return _t("trig_chat_not_found", chat=chat_arg)
-        chat_key = str(chat_target)
+        effective, chat_target, scope_error = await self._trigger_scope(scope, chat_arg, chat_id)
+        if scope_error:
+            return scope_error
+        chat_key = str(chat_target if chat_target is not None else chat_id)
         triggers = self._get_triggers()
-        found = self._find_trigger_in_chat(trig_id, chat_target)
+        found = self._find_trigger_in_chat(trig_id, chat_key)
         if found is None and await self._is_owner_requester(requester_id):
             alt_key = self._owner_trigger_chat_key(trig_id)
             if alt_key is not None:
+                if effective == "here":
+                    return _t("trig_use_global", id=trig_id)
                 chat_key = alt_key
                 found = next(
                     (t for t in triggers.get(chat_key, []) if t.get("id") == trig_id), None
@@ -6804,19 +6915,22 @@ class ClaudeAsk(loader.Module):
                 result = await self._list_chat_members_action(args.get("chat", ""), chat_id)
             elif tool == "register_trigger":
                 result = await self._register_trigger_action(
-                    args.get("chat", ""), args.get("specs") or [], chat_id, args.get("anchor_msg_id"),
+                    args.get("chat", ""), args.get("specs") or [], chat_id, args.get("anchor_msg_id"), args.get("scope", ""),
                 )
             elif tool == "remove_trigger":
                 result = await self._remove_trigger_action(
-                    args.get("trigger_id", ""), args.get("chat", ""), chat_id, requester_id,
+                    args.get("trigger_id", ""), args.get("chat", ""), chat_id, requester_id, args.get("scope", ""),
                 )
             elif tool == "edit_trigger":
                 result = await self._edit_trigger_action(
                     args.get("trigger_id", ""), args.get("updates") or {}, args.get("chat", ""), chat_id,
-                    requester_id,
+                    requester_id, args.get("scope", ""),
                 )
             elif tool == "list_triggers":
-                result = await self._list_triggers(args.get("chat", ""), chat_id)
+                result = await self._list_triggers(
+                    args.get("chat", ""), chat_id, args.get("scope", ""),
+                    owner=(data.get("owner_authorized") is True or await self._is_owner_requester(requester_id)),
+                )
             elif tool == "delete_messages":
                 result = await self._delete_messages_action(args.get("ids") or [], chat_id)
             elif tool in ("search_chat", "read_history"):
