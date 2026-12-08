@@ -959,8 +959,8 @@ def run_claude_streaming(
                         if name.endswith("resolve_person"):
                             for ident, person in re.findall(r"id=(\d+),\s*(?:name|Name|имя|ім.я|аты):\s*([^,\n]+)", result_content):
                                 name_hints[ident] = person.strip()
-                        if view is not None and tool_render is not None and name in ("WebSearch", "Grep", "Glob"):
-                            tool_render.apply_result(view, name, result_content, is_error, language)
+                        if view is not None and tool_render is not None and (name in ("WebSearch", "Grep", "Glob", "Read") or name.rsplit("__", 1)[-1] in ("read_history", "search_chat", "view_attachment", "resolve_person", "list_chat_members", "list_triggers", "register_trigger", "edit_trigger", "remove_trigger")):
+                            tool_render.apply_result(view, name, result_content, is_error, language, tool_input=tool_input)
                             call['result_blocks'] = []
                             on_progress(render())
                             continue

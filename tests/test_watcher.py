@@ -115,11 +115,12 @@ def _render_tool_stream(monkeypatch, name, tool_input, result, renderer):
     return progress
 
 
-def test_render_hides_history_chat_and_result(monkeypatch):
+def test_render_history_shows_chat_name_but_hides_foreign_message(monkeypatch):
     progress = _render_tool_stream(monkeypatch, "mcp__telegram_actions__read_history",
-                                   {"chat": "PRIVATE_CHAT", "count": 50}, "SECRET_RESULT", True)
+                                   {"chat": "Family", "count": 50}, "[id=1, 08.12 10:51, name=Alex]: SECRET_RESULT", True)
     assert progress
-    assert all("PRIVATE_CHAT" not in item and "SECRET_RESULT" not in item for item in progress)
+    assert all("SECRET_RESULT" not in item for item in progress)
+    assert "Family" in progress[-1] and "текст скрыт 🔒" in progress[-1]
     assert "<b>📜 Чтение истории</b>" in progress[-1]
     assert "🔧 📜" not in progress[-1]
 
@@ -145,10 +146,10 @@ def test_websearch_running_then_sources(monkeypatch):
     assert '<a href="https://example.org/a">Capybara</a>' in progress[-1]
 
 
-def test_grep_result_never_shows_matching_line(monkeypatch):
+def test_grep_result_shows_matching_line(monkeypatch):
     progress=_render_tool_stream(monkeypatch,'Grep',{'pattern':'x'},'src/a.py:2:secret line',True)
     assert '1 совпадение в 1 файле' in progress[-1]
-    assert 'secret line' not in progress[-1]
+    assert 'secret line' in progress[-1]
 
 
 def test_legacy_environment_switch(monkeypatch,tmp_path):
@@ -516,3 +517,11 @@ def test_parallel_legacy_result_uses_own_call(monkeypatch):
     final = _parallel_progress(monkeypatch, calls, [('A', 'SECRET_RESULT')], renderer=False)[-1]
     assert final.index('🔧 Read:') < final.index('SECRET_RESULT') < final.index('🔧 Bash:')
     assert final.count('SECRET_RESULT') == 1
+
+
+def test_history_current_and_foreign_result_stream(monkeypatch):
+    row='[id=1, 08.12 10:51, name=Alex]: sample message'
+    own=_render_tool_stream(monkeypatch, 'mcp__telegram_actions__read_history', {'chat':'this'}, row, True)[-1]
+    foreign=_render_tool_stream(monkeypatch, 'mcp__telegram_actions__read_history', {'chat':'Family'}, row, True)[-1]
+    assert 'sample message' in own and 'текст скрыт 🔒' in foreign
+    assert 'sample message' not in foreign and '10:51 · Alex' in foreign
