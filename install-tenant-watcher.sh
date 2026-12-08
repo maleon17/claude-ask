@@ -23,10 +23,12 @@ env_file="${tenant_home}/.private/jarvis-ask.env"
 
 [[ -x /opt/telegram-ai/relay/.venv/bin/python ]] || { echo "Missing /opt/telegram-ai/relay/.venv" >&2; exit 1; }
 [[ -f "${core_source}/telegram_actions_mcp.py" ]] || { echo "Missing core MCP source" >&2; exit 1; }
+[[ -f "${core_source}/tool_render.py" ]] || { echo "Missing core tool renderer" >&2; exit 1; }
 id "$tenant_user" >/dev/null
 install -d -o root -g root -m 0755 "$destination" "$destination/personas"
 install -o root -g root -m 0755 "${source_dir}/claude_watcher.py" "$destination/claude_watcher.py"
 install -o root -g root -m 0755 "${core_source}/telegram_actions_mcp.py" "$destination/telegram_actions_mcp.py"
+install -o root -g root -m 0644 "${core_source}/tool_render.py" "$destination/tool_render.py"
 for source_file in "${source_dir}"/personas/default*.md.example; do
     install -o root -g root -m 0644 "$source_file" "$destination/personas/$(basename "$source_file")"
 done

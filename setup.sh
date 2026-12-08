@@ -88,6 +88,8 @@ if [[ -z "$CORE_DIR" ]]; then
         || die "could not clone $CORE_REPO_URL (set TELEGRAM_AI_CORE_DIR to an existing checkout)"
 fi
 echo "telegram-ai-core: $CORE_DIR"
+[[ -f "$CORE_DIR/tool_render.py" ]] || die "tool_render.py missing from telegram-ai-core"
+cp "$CORE_DIR/tool_render.py" "$ROOT/tool_render.py"
 
 # Installs the relay's virtualenv and service if they are not there yet; a
 # relay that is already running is left alone.

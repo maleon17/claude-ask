@@ -83,6 +83,112 @@ import time  # noqa: E402
 import pytest  # noqa: E402
 
 
+def _render_tool_stream(monkeypatch, name, tool_input, result, renderer):
+    import importlib.util
+
+    core_path = Path(__file__).resolve().parents[2] / "telegram-ai-core" / "tool_render.py"
+    if renderer:
+        spec = importlib.util.spec_from_file_location("test_tool_render", core_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    else:
+        module = None  # same state as an ImportError during watcher import
+    monkeypatch.setattr(claude_watcher, "tool_render", module)
+    events = [
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "one", "name": name, "input": tool_input}]}},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "one", "content": result}]}},
+        {"type": "result", "result": "answer"},
+    ]
+
+    class Process:
+        stdout = iter(json.dumps(event) for event in events)
+
+        def wait(self, timeout=None):
+            return 0
+
+        def poll(self):
+            return 0
+
+    monkeypatch.setattr(claude_watcher.subprocess, "Popen", lambda *a, **kw: Process())
+    progress = []
+    claude_watcher.run_claude_streaming("system", "prompt", progress.append, language="ru")
+    return progress
+
+
+def test_render_hides_history_chat_and_result(monkeypatch):
+    progress = _render_tool_stream(monkeypatch, "mcp__telegram_actions__read_history",
+                                   {"chat": "PRIVATE_CHAT", "count": 50}, "SECRET_RESULT", True)
+    assert progress
+    assert all("PRIVATE_CHAT" not in item and "SECRET_RESULT" not in item for item in progress)
+    assert "<b>📜 Чтение истории</b>" in progress[-1]
+    assert "🔧 📜" not in progress[-1]
+
+
+def test_render_bash_keeps_code_block_and_output(monkeypatch):
+    progress = _render_tool_stream(monkeypatch, "Bash", {"command": "echo hi"}, "hi", True)
+    assert "<pre>echo hi</pre>" in progress[-1]
+    assert "<pre>hi</pre>" in progress[-1]
+
+
+@pytest.mark.parametrize('name,args', [('Bash',{'command':'echo hi'}),('WebFetch',{'url':'https://example.org'})])
+def test_unchanged_tool_results_keep_output_and_mask_secrets(monkeypatch,name,args):
+    progress=_render_tool_stream(monkeypatch,name,args,'sk-abcdefghijklmnopqrstuvwxyz',True)
+    assert '<pre>***</pre>' in progress[-1]
+    assert 'готово' not in progress[-1]
+
+
+def test_websearch_running_then_sources(monkeypatch):
+    result='Web search results for query: "capybara"\n\nLinks: [{"title":"Capybara","url":"https://example.org/a"}]'
+    progress=_render_tool_stream(monkeypatch,'WebSearch',{'query':'capybara'},result,True)
+    assert '⏳ Ищу…' in progress[0]
+    assert '✅ найдено 1 источник' in progress[-1]
+    assert '<a href="https://example.org/a">Capybara</a>' in progress[-1]
+
+
+def test_grep_result_never_shows_matching_line(monkeypatch):
+    progress=_render_tool_stream(monkeypatch,'Grep',{'pattern':'x'},'src/a.py:2:secret line',True)
+    assert '1 совпадение в 1 файле' in progress[-1]
+    assert 'secret line' not in progress[-1]
+
+
+def test_legacy_environment_switch(monkeypatch,tmp_path):
+    import importlib.util
+    monkeypatch.setenv('JARVIS_TOOL_RENDER','legacy')
+    monkeypatch.setenv('CLAUDE_JARVIS_ASK_QUEUE',str(tmp_path/'queue'))
+    monkeypatch.setenv('CLAUDE_JARVIS_ASK_RESULT',str(tmp_path/'result'))
+    spec=importlib.util.spec_from_file_location('watcher_legacy_env',claude_watcher.__file__)
+    module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    assert module.tool_render is None
+
+
+def test_render_without_tool_render_uses_legacy_path(monkeypatch):
+    progress = _render_tool_stream(monkeypatch, "Read", {"file_path": "/tmp/a"}, "result", False)
+    assert "🔧 Read:" in progress[-1]
+    assert "<pre>/tmp/a</pre>" in progress[-1]
+    assert "<pre>result</pre>" in progress[-1]
+
+
+def test_tool_render_import_error_keeps_legacy_function(monkeypatch, tmp_path):
+    import builtins
+    import importlib.util
+
+    real_import = builtins.__import__
+
+    def missing_renderer(name, *args, **kwargs):
+        if name == "tool_render":
+            raise ImportError("old installation")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", missing_renderer)
+    monkeypatch.setenv("CLAUDE_JARVIS_ASK_QUEUE", str(tmp_path / "queue"))
+    monkeypatch.setenv("CLAUDE_JARVIS_ASK_RESULT", str(tmp_path / "result"))
+    spec = importlib.util.spec_from_file_location("watcher_without_renderer", claude_watcher.__file__)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.tool_render is None
+    assert module._tool_label_and_content("Bash", {"command": "echo hi"}) == ("Bash", "echo hi")
+
+
 @pytest.fixture
 def queues(monkeypatch, tmp_path):
     queue_dir, result_dir = tmp_path / "queue", tmp_path / "result"
@@ -290,3 +396,123 @@ def test_auth_error_event_does_not_override_later_answer(monkeypatch, queues, fa
     ]))
     answer, _ = claude_watcher.call_llm("question", "chat-1", "chat", "auth-recovered")
     assert answer == "The login has been restored."
+
+
+def test_structured_thought_is_masked_before_recap(monkeypatch):
+    import importlib.util
+    path = Path(__file__).resolve().parents[2] / 'telegram-ai-core' / 'tool_render.py'
+    spec = importlib.util.spec_from_file_location('core_renderer_thought', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(claude_watcher, 'tool_render', module)
+    token = 'sk-abcdefghijklmnopqrstuvwxyz'
+    events = [
+        {'type':'assistant','message':{'content':[{'type':'text','text':'thinking '+token}]}},
+        {'type':'assistant','message':{'content':[{'type':'tool_use','name':'Edit','input':{'file_path':'a','old_string':'a','new_string':'b'}}]}},
+        {'type':'result','result':'answer'},
+    ]
+    class Process:
+        stdout = iter(json.dumps(event) for event in events)
+        def wait(self, timeout=None): return 0
+        def poll(self): return 0
+    monkeypatch.setattr(claude_watcher.subprocess, 'Popen', lambda *a,**kw: Process())
+    progress=[]
+    _, thoughts, _ = claude_watcher.run_claude_streaming('system','prompt',progress.append,language='ru')
+    assert token not in str(progress) and token not in str(thoughts)
+    assert '***' in str(thoughts)
+    assert 'language-diff' in progress[-1]
+
+
+def test_structured_trigger_quote(monkeypatch):
+    progress = _render_tool_stream(monkeypatch, 'mcp__telegram_actions__register_trigger',
+                                   {'specs': {'kind':'keyword','value':'кошка','action':'reply'}}, 'ok', True)
+    assert '<b>⚙️ Создание триггера</b>' in progress[-1]
+    assert 'Вид: слово' in progress[-1] and 'Условие: «кошка»' in progress[-1]
+    assert '✅ создано 1' in progress[-1]
+
+
+def _parallel_progress(monkeypatch, calls, results, *, renderer=True, split=False):
+    import importlib.util
+    path = Path(__file__).resolve().parents[2] / 'telegram-ai-core' / 'tool_render.py'
+    spec = importlib.util.spec_from_file_location('parallel_tool_render', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(claude_watcher, 'tool_render', module if renderer else None)
+    uses = [{'type': 'tool_use', 'id': ident, 'name': name, 'input': args}
+            for ident, name, args in calls]
+    events = ([{'type': 'assistant', 'message': {'content': [use]}} for use in uses]
+              if split else [{'type': 'assistant', 'message': {'content': uses}}])
+    events += [{'type': 'user', 'message': {'content': [
+        {'type': 'tool_result', 'tool_use_id': ident, 'content': value}]}}
+        for ident, value in results]
+    events.append({'type': 'result', 'result': 'answer'})
+
+    class Process:
+        stdout = iter(json.dumps(event) for event in events)
+        def wait(self, timeout=None): return 0
+        def poll(self): return 0
+
+    monkeypatch.setattr(claude_watcher.subprocess, 'Popen', lambda *a, **kw: Process())
+    progress = []
+    claude_watcher.run_claude_streaming('system', 'prompt', progress.append, language='ru')
+    return progress
+
+
+@pytest.mark.parametrize('split', [False, True])
+def test_parallel_history_result_stays_private(monkeypatch, split):
+    calls = [('A', 'mcp__telegram_actions__read_history', {'chat': 'Папа', 'count': 5}),
+             ('B', 'Bash', {'command': 'ls'})]
+    progress = _parallel_progress(monkeypatch, calls,
+                                  [('A', '[id=1, 08.12, OWNER]: SECRET_MESSAGE_TEXT')], split=split)
+    assert all('SECRET_MESSAGE_TEXT' not in item for item in progress)
+    assert '✅ прочитано 1' in progress[-1]
+    assert '<pre>ls</pre>' in progress[-1]
+    assert '⏳' not in progress[-1]
+
+
+def test_parallel_websearch_and_bash_results_out_of_order(monkeypatch):
+    search = 'Web search results for query: "x"\n\nLinks: [{"title":"Source","url":"https://example.org/a"}]'
+    calls = [('A', 'WebSearch', {'query': 'x'}), ('B', 'Bash', {'command': 'echo hi'})]
+    progress = _parallel_progress(monkeypatch, calls, [('B', 'hi'), ('A', search)], split=True)
+    final = progress[-1]
+    assert '✅ найдено 1 источник' in final
+    assert '<a href="https://example.org/a">Source</a>' in final
+    assert final.index('🌐 Поиск') < final.index('🔧 Выполнение')
+    assert '<pre>hi</pre>' in final
+
+
+@pytest.mark.parametrize('result_id', ['missing', None])
+def test_unknown_tool_result_fails_closed(monkeypatch, result_id):
+    progress = _parallel_progress(monkeypatch, [], [(result_id, 'SECRET_MESSAGE_TEXT')])
+    assert progress == ['✅ готово']
+    progress = _parallel_progress(monkeypatch, [('A', 'Bash', {'command': 'ls'})],
+                                  [(result_id, 'SECRET_MESSAGE_TEXT')])
+    assert 'SECRET_MESSAGE_TEXT' not in progress[-1]
+    assert progress[-1].endswith('✅ готово')
+
+
+def test_parallel_batch_keeps_last_four(monkeypatch):
+    calls = [(str(i), 'Bash', {'command': f'echo {i}'}) for i in range(5)]
+    final = _parallel_progress(monkeypatch, calls, [])[-1]
+    assert '<pre>echo 0</pre>' not in final
+    assert all(f'<pre>echo {i}</pre>' in final for i in range(1, 5))
+
+
+def test_parallel_long_html_is_bounded_and_balanced(monkeypatch):
+    from html.parser import HTMLParser
+    class Tags(HTMLParser):
+        def __init__(self): super().__init__(); self.stack = []
+        def handle_starttag(self, tag, attrs): self.stack.append(tag)
+        def handle_endtag(self, tag): assert self.stack.pop() == tag
+    calls = [(str(i), 'Bash', {'command': 'x' * 1800}) for i in range(4)]
+    final = _parallel_progress(monkeypatch, calls, [])[-1]
+    parser = Tags(); parser.feed(final)
+    assert not parser.stack
+    assert len(final) <= 3500
+
+
+def test_parallel_legacy_result_uses_own_call(monkeypatch):
+    calls = [('A', 'Read', {'file_path': '/tmp/a'}), ('B', 'Bash', {'command': 'ls'})]
+    final = _parallel_progress(monkeypatch, calls, [('A', 'SECRET_RESULT')], renderer=False)[-1]
+    assert final.index('🔧 Read:') < final.index('SECRET_RESULT') < final.index('🔧 Bash:')
+    assert final.count('SECRET_RESULT') == 1

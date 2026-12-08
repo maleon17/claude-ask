@@ -65,6 +65,14 @@ import threading
 import time
 import queue
 
+if os.environ.get('JARVIS_TOOL_RENDER') == 'legacy':
+    tool_render = None
+else:
+    try:
+        import tool_render
+    except ImportError:
+        tool_render = None
+
 from cryptography.fernet import Fernet, InvalidToken
 
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", os.path.expanduser("~/.local/bin/claude"))
@@ -764,9 +772,11 @@ def run_claude_streaming(
             _cancel_running(request_id, instance_id)  # marker arrived before process existed
 
     draft_thought = None
-    draft_cmd_label = None
-    draft_cmd = None
-    draft_res_blocks = []
+    tool_batch = []
+    tools_by_id = {}
+    batch_has_result = False
+    unknown_result = False
+    name_hints = {}
     final_text = None
     stale_session = False
     auth_failure = False
@@ -774,6 +784,37 @@ def run_claude_streaming(
     normal_result = False
     thought_history = []
     new_session_id = session_id
+
+    def render_tool(call, compact=False):
+        view = call['view']
+        name = call['name']
+        blocks = call['result_blocks']
+        if view is not None and tool_render is not None and hasattr(tool_render, 'to_html'):
+            if compact:
+                return '<b>' + html.escape(tool_render.mask_secrets(view.title)) + '</b>'
+            result_line = blocks[0][0] if blocks else ''
+            parts = [tool_render.to_html(view, result_line if name not in (
+                'Bash', 'Grep', 'Glob', 'WebSearch', 'WebFetch', 'TodoWrite',
+                'Task', 'Agent', 'Skill') else '')]
+            if name in ('Bash', 'WebFetch', 'TodoWrite', 'Task', 'Agent', 'Skill'):
+                for label, content in blocks:
+                    parts.append(html.escape(label, quote=False))
+                    if content:
+                        parts.append(f'<pre>{html.escape(content, quote=False)}</pre>')
+            return '\n'.join(parts)
+        label = call['label']
+        prefix = '' if label[:1] and not label[:1].isascii() else '🔧 '
+        parts = [f'{prefix}{html.escape(label, quote=False)}:']
+        if not compact:
+            content = call['content']
+            if content:
+                escaped = html.escape(content, quote=False)
+                parts.append(f'<pre>{escaped}</pre>' if call['is_code'] else escaped)
+            for result_label, content in blocks:
+                parts.append(f'{html.escape(result_label, quote=False)}:' if content else html.escape(result_label, quote=False))
+                if content:
+                    parts.append(f'<pre>{html.escape(content, quote=False)}</pre>')
+        return '\n'.join(parts)
 
     def render():
         lines = []
@@ -796,12 +837,22 @@ def run_claude_streaming(
             # now reserved for the final recap in claude_ask.py, built only
             # from confirmed (tool-preceded) thoughts.
             lines.append(f"✍️ {html.escape(draft_thought, quote=False)}")
-        if draft_cmd:
-            lines.append(f"🔧 {html.escape(draft_cmd_label, quote=False)}:")
-            lines.append(f"<pre>{html.escape(draft_cmd, quote=False)}</pre>")
-            for label, content in draft_res_blocks:
-                lines.append(f"{html.escape(label, quote=False)}:")
-                lines.append(f"<pre>{html.escape(content, quote=False)}</pre>")
+        visible = tool_batch[-4:]
+        blocks = [render_tool(call) for call in visible]
+        if unknown_result:
+            done = (tool_render.render_result_line('unknown', language=language)
+                    if tool_render is not None else '✅ ' + {'ru': 'готово', 'uk': 'готово', 'en': 'done', 'de': 'fertig', 'kk': 'дайын'}.get(language, 'done'))
+            blocks.append(done)
+        def joined():
+            return '\n\n'.join(lines + blocks)
+        for index, call in enumerate(visible):
+            if len(joined()) <= 3500:
+                break
+            blocks[index] = render_tool(call, compact=True)
+        while blocks and len(joined()) > 3500:
+            blocks.pop(0)
+        if blocks:
+            lines.append('\n\n'.join(blocks))
         return "\n".join(lines) if lines else _text("thinking", language)
 
     try:
@@ -827,6 +878,11 @@ def run_claude_streaming(
             if t == "assistant":
                 for block in d.get("message", {}).get("content", []):
                     if block.get("type") == "tool_use":
+                        if batch_has_result:
+                            tool_batch = []
+                            tools_by_id = {}
+                            batch_has_result = False
+                            unknown_result = False
                         # A tool call means the preceding thought (whichever
                         # block type it arrived as -- without a thinking
                         # budget it's virtually always "text", not "thinking")
@@ -840,29 +896,88 @@ def run_claude_streaming(
                             draft_thought = None
                         name = block.get("name", "?")
                         tool_input = block.get("input", {})
-                        label, content = _tool_label_and_content(name, tool_input)
-                        draft_cmd_label = label
-                        draft_cmd = _clean(content)
-                        draft_res_blocks = []
+                        draft_view = None
+                        if tool_render is not None and hasattr(tool_render, "render_view"):
+                            if name == "Write":
+                                try:
+                                    path = tool_input.get("file_path", "")
+                                    if os.path.isfile(path) and os.path.getsize(path) <= 200_000:
+                                        tool_input = dict(tool_input, old_content=open(path, encoding="utf-8").read())
+                                except (OSError, UnicodeError):
+                                    pass
+                            draft_view = tool_render.render_view(name, tool_input, language, {"visible_text": prompt, "name_hints": name_hints})
+                        if tool_render is None:
+                            label, content = _tool_label_and_content(name, tool_input)
+                            draft_cmd_is_code = True
+                        else:
+                            label, content, draft_cmd_is_code = tool_render.render_tool_call(name, tool_input, language)
+                        call = {'id': block.get('id'), 'name': name, 'input': tool_input,
+                                'view': draft_view, 'label': label,
+                                'content': _clean(content) if draft_cmd_is_code else str(content).strip(),
+                                'is_code': draft_cmd_is_code, 'result_blocks': []}
+                        tool_batch.append(call)
+                        if call['id'] is not None:
+                            tools_by_id[call['id']] = call
                         on_progress(render())
                     elif block.get("type") in ("text", "thinking"):
                         text = block.get("text") or block.get("thinking") or ""
                         if text.strip():
-                            draft_thought = _clean(text, limit=400)
-                            draft_cmd_label = None
-                            draft_cmd = None
-                            draft_res_blocks = []
+                            draft_thought = _clean(tool_render.mask_secrets(text) if tool_render and hasattr(tool_render, "mask_secrets") else text, limit=400)
+                            tool_batch = []
+                            tools_by_id = {}
+                            batch_has_result = False
+                            unknown_result = False
                             on_progress(render())
                 continue
 
             if t == "user":
                 for block in d.get("message", {}).get("content", []):
                     if block.get("type") == "tool_result":
+                        call = tools_by_id.get(block.get('tool_use_id'))
+                        batch_has_result = True
                         is_error = block.get("is_error", False)
                         tur = d.get("tool_use_result")
                         stdout_text = tur.get("stdout") if isinstance(tur, dict) else None
                         stderr_text = tur.get("stderr") if isinstance(tur, dict) else None
                         res_blocks = []
+                        result_content = block.get("content", "")
+                        if isinstance(result_content, list):
+                            result_content = " ".join(
+                                c.get("text", "") for c in result_content if isinstance(c, dict)
+                            )
+                        result_content = str(result_content)
+                        if stdout_text is None and stderr_text is None and _is_internal_tool_result(result_content):
+                            # Internal permission context reaches Claude, not live progress.
+                            continue
+                        if call is None:
+                            unknown_result = True
+                            on_progress(render())
+                            continue
+                        name = call['name']
+                        tool_input = call['input']
+                        view = call['view']
+                        if name.endswith("resolve_person"):
+                            for ident, person in re.findall(r"id=(\d+),\s*(?:name|Name|имя|ім.я|аты):\s*([^,\n]+)", result_content):
+                                name_hints[ident] = person.strip()
+                        if view is not None and tool_render is not None and name in ("WebSearch", "Grep", "Glob"):
+                            tool_render.apply_result(view, name, result_content, is_error, language)
+                            call['result_blocks'] = []
+                            on_progress(render())
+                            continue
+                        if view is not None and tool_render is not None and name not in ("Bash", "Grep", "Glob", "WebSearch", "WebFetch", "TodoWrite", "Task", "Agent", "Skill"):
+                            replacement = [(tool_render.render_result_line(name, tool_input, result_content, is_error, language), "")]
+                        else:
+                            replacement = (tool_render.render_tool_result(
+                                name, tool_input, result_content, is_error, language
+                            ) if tool_render is not None else None)
+                        if replacement is not None:
+                            call['result_blocks'] = replacement
+                            on_progress(render())
+                            continue
+                        if tool_render is not None and hasattr(tool_render, "mask_secrets"):
+                            stdout_text = tool_render.mask_secrets(stdout_text) if stdout_text is not None else None
+                            stderr_text = tool_render.mask_secrets(stderr_text) if stderr_text is not None else None
+                            result_content = tool_render.mask_secrets(result_content)
                         if stdout_text is not None or stderr_text is not None:
                             stdout_text = (stdout_text or "").strip()
                             stderr_text = (stderr_text or "").strip()
@@ -871,18 +986,6 @@ def run_claude_streaming(
                             if stderr_text:
                                 res_blocks.append(("❌ StdErr", _clean(stderr_text, 400)))
                         else:
-                            result_content = block.get("content", "")
-                            if isinstance(result_content, list):
-                                result_content = " ".join(
-                                    c.get("text", "") for c in result_content if isinstance(c, dict)
-                                )
-                            result_content = str(result_content)
-                            if _is_internal_tool_result(result_content):
-                                # Permission denials are context for the model,
-                                # not user-facing progress. The MCP result still
-                                # reaches Claude; only the live Telegram render
-                                # is suppressed.
-                                continue
                             exit_match = (
                                 re.match(r"^Exit code (\d+)\n?(.*)$", result_content, re.DOTALL)
                                 if is_error else None
@@ -896,7 +999,7 @@ def run_claude_streaming(
                                 icon = "❌" if is_error else "✅"
                                 label = f"{icon} {_text('error' if is_error else 'result', language)}"
                                 res_blocks.append((label, _clean(result_content.strip(), 400)))
-                        draft_res_blocks = res_blocks
+                        call['result_blocks'] = res_blocks
                         on_progress(render())
                 continue
 
