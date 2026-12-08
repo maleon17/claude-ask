@@ -5,7 +5,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: maleon17/telegram-ai-core
+          path: telegram-ai-core
       - uses: astral-sh/setup-uv@v5
       - run: python -m py_compile claude_ask.py claude_watcher.py remote_terminal.py
       - run: bash -n setup.sh
       - run: ./scripts/run_tests.sh
+        env:
+          TELEGRAM_AI_CORE_DIR: ${{ github.workspace }}/telegram-ai-core

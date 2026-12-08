@@ -1,4 +1,6 @@
 """Claude worker: prompt composition and per-session serialisation."""
+import os
+import pytest
 import sys
 import threading
 import types
@@ -14,6 +16,20 @@ crypto.InvalidToken = Exception
 sys.modules.setdefault("cryptography", types.ModuleType("cryptography"))
 sys.modules.setdefault("cryptography.fernet", crypto)
 import claude_watcher  # noqa: E402
+
+
+
+def _core_tool_render_path():
+    """tool_render.py lives in telegram-ai-core: TELEGRAM_AI_CORE_DIR or a sibling checkout."""
+    candidates = []
+    base = os.environ.get("TELEGRAM_AI_CORE_DIR")
+    if base:
+        candidates.append(Path(base) / "tool_render.py")
+    candidates.append(Path(__file__).resolve().parents[2] / "telegram-ai-core" / "tool_render.py")
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    pytest.skip("telegram-ai-core checkout not found (set TELEGRAM_AI_CORE_DIR)")
 
 
 def test_watcher_places_trigger_context_before_the_request(monkeypatch):
@@ -86,7 +102,7 @@ import pytest  # noqa: E402
 def _render_tool_stream(monkeypatch, name, tool_input, result, renderer):
     import importlib.util
 
-    core_path = Path(__file__).resolve().parents[2] / "telegram-ai-core" / "tool_render.py"
+    core_path = _core_tool_render_path()
     if renderer:
         spec = importlib.util.spec_from_file_location("test_tool_render", core_path)
         module = importlib.util.module_from_spec(spec)
@@ -401,7 +417,7 @@ def test_auth_error_event_does_not_override_later_answer(monkeypatch, queues, fa
 
 def test_structured_thought_is_masked_before_recap(monkeypatch):
     import importlib.util
-    path = Path(__file__).resolve().parents[2] / 'telegram-ai-core' / 'tool_render.py'
+    path = _core_tool_render_path()
     spec = importlib.util.spec_from_file_location('core_renderer_thought', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -434,7 +450,7 @@ def test_structured_trigger_quote(monkeypatch):
 
 def _parallel_progress(monkeypatch, calls, results, *, renderer=True, split=False):
     import importlib.util
-    path = Path(__file__).resolve().parents[2] / 'telegram-ai-core' / 'tool_render.py'
+    path = _core_tool_render_path()
     spec = importlib.util.spec_from_file_location('parallel_tool_render', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
