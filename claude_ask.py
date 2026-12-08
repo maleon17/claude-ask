@@ -1,4 +1,4 @@
-# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 eabaaf3933a2);
+# GENERATED FILE -- do not edit. Built from telegram-ai-core module/ask_module.py.tmpl and module/locales (sha256 ec00cd756824);
 # change the template there and run module/build.py.
 # ClaudeAsk — .ask .search .translate + Jarvis persona, Claude Code backend
 #
@@ -71,6 +71,8 @@ _LOCALES = {
         "ask_too_many_rounds": "⚠️ Konnte es in {rounds} Versuchen nicht klären. Frag anders.",
         "ask_usage": "⚠️ <b>.ask</b> &lt;Frage&gt;",
         "asknet_usage": "<b>.asknet</b> – Einrichtung der Verbindung zum Backend\n<code>.asknet token &lt;token&gt;</code> – Token für das relay (im privaten Chat!)\n<code>.asknet local &lt;instance_id&gt;</code> – Backend auf demselben Host\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> – Backend im tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> – Verbindung prüfen\n<code>.asknet testbot &lt;id|off&gt;</code> – Test-Kanal\nDieselben Werte kannst du in <code>.cfg ClaudeAsk</code> bearbeiten.",
+        "attach_status_loading": "📥 Anhang wird heruntergeladen…",
+        "attach_status_transcribing": "🎙 Audio wird transkribiert…",
         "auto_reply_agent_notice": "↩️ Automatische Antwort (Agent, {label}) – <b>{chat}</b>, {sender}. Die Antwort wurde gesendet.",
         "auto_reply_failed": "⚠️ Konnte nicht automatisch antworten: {error}",
         "auto_reply_no_answer": "⚠️ Die automatische Antwort per Trigger hat keine Antwort vom Agenten erhalten.",
@@ -267,6 +269,7 @@ _LOCALES = {
         "reply_audio_file": "[Audiodatei „{name}“, Transkript]: {transcript}",
         "reply_file": "[Datei angehängt: {path}]",
         "reply_file_failed": "[Die Datei „{name}“ konnte nicht zur Analyse hochgeladen werden]",
+        "reply_file_failed_reason": "[Anhang konnte nicht heruntergeladen werden: {error}]",
         "reply_image": "[Bild angehängt: {path}]",
         "reply_image_failed": "[Das Foto konnte nicht zur Analyse hochgeladen werden]",
         "reply_sticker": "[Sticker angehängt: {path}]",
@@ -390,6 +393,7 @@ _LOCALES = {
         "user_unblocked": "Entsperrt",
         "video_chunk_failed": "[Audioabschnitt {number} konnte nicht transkribiert werden]",
         "video_download_failed": "[Video konnte nicht heruntergeladen werden]",
+        "video_download_failed_reason": "[Video konnte nicht heruntergeladen werden: {error}]",
         "video_duration_truncated": "[nur die ersten 2 Stunden Audio wurden transkribiert]",
         "video_extract_failed": "[Audio konnte nicht aus dem Video extrahiert werden: {error}]",
         "video_failed": "[Videoaudio konnte nicht verarbeitet werden: {error}]",
@@ -427,6 +431,8 @@ _LOCALES = {
         "ask_too_many_rounds": "⚠️ Could not work it out in {rounds} attempts. Ask differently.",
         "ask_usage": "⚠️ <b>.ask</b> &lt;question&gt;",
         "asknet_usage": "<b>.asknet</b> - connection to the backend\n<code>.asknet token &lt;token&gt;</code> - relay token (in a private chat!)\n<code>.asknet local &lt;instance_id&gt;</code> - backend on this same host\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> - backend in a tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> - test the connection\n<code>.asknet testbot &lt;id|off&gt;</code> - test channel\nThe same values can be edited in <code>.cfg ClaudeAsk</code>.",
+        "attach_status_loading": "📥 Downloading attachment…",
+        "attach_status_transcribing": "🎙 Transcribing audio…",
         "auto_reply_agent_notice": "↩️ Auto-reply (agent, {label}) in <b>{chat}</b>, {sender}. The reply was sent.",
         "auto_reply_failed": "⚠️ Could not send the auto-reply: {error}",
         "auto_reply_no_answer": "⚠️ The trigger auto-reply got no answer from the agent.",
@@ -623,6 +629,7 @@ _LOCALES = {
         "reply_audio_file": "[Audio file \"{name}\", transcript]: {transcript}",
         "reply_file": "[Attached file: {path}]",
         "reply_file_failed": "[The file \"{name}\" could not be uploaded for analysis]",
+        "reply_file_failed_reason": "[could not download the attachment: {error}]",
         "reply_image": "[Attached image: {path}]",
         "reply_image_failed": "[The photo could not be uploaded for analysis]",
         "reply_sticker": "[Attached sticker: {path}]",
@@ -746,6 +753,7 @@ _LOCALES = {
         "user_unblocked": "Unblocked",
         "video_chunk_failed": "[audio segment {number} could not be transcribed]",
         "video_download_failed": "[could not download the video]",
+        "video_download_failed_reason": "[could not download the video: {error}]",
         "video_duration_truncated": "[only the first 2 hours of audio were transcribed]",
         "video_extract_failed": "[could not extract audio from the video: {error}]",
         "video_failed": "[could not process the video audio: {error}]",
@@ -783,6 +791,8 @@ _LOCALES = {
         "ask_too_many_rounds": "⚠️ {rounds} әрекетте шеше алмадым. Басқаша сұра.",
         "ask_usage": "⚠️ <b>.ask</b> &lt;сұрақ&gt;",
         "asknet_usage": "<b>.asknet</b> — бэкендпен байланысты баптау\n<code>.asknet token &lt;token&gt;</code> — relay токені (жеке чатта!)\n<code>.asknet local &lt;instance_id&gt;</code> — осы хосттағы бэкенд\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> — tailnet ішіндегі бэкенд\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> — байланысты тексеру\n<code>.asknet testbot &lt;id|off&gt;</code> — тестілік канал\nДәл сол мәндерді <code>.cfg ClaudeAsk</code> ішінде де өзгертуге болады.",
+        "attach_status_loading": "📥 Тіркемені жүктеп жатырмын…",
+        "attach_status_transcribing": "🎙 Дыбысты мәтінге айналдырып жатырмын…",
         "auto_reply_agent_notice": "↩️ Автожауап (агент, {label}) — <b>{chat}</b>, {sender}. Жауап жіберілді.",
         "auto_reply_failed": "⚠️ Автожауап бере алмадым: {error}",
         "auto_reply_no_answer": "⚠️ Триггер бойынша автожауап агенттен жауап ала алмады.",
@@ -979,6 +989,7 @@ _LOCALES = {
         "reply_audio_file": "[«{name}» аудиофайлы, мәтіні]: {transcript}",
         "reply_file": "[Файл тіркелген: {path}]",
         "reply_file_failed": "[«{name}» файлын талдау үшін жүктеу мүмкін болмады]",
+        "reply_file_failed_reason": "[тіркемені жүктеп алу мүмкін болмады: {error}]",
         "reply_image": "[Сурет тіркелген: {path}]",
         "reply_image_failed": "[Фотоны талдау үшін жүктеу мүмкін болмады]",
         "reply_sticker": "[Стикер тіркелген: {path}]",
@@ -1102,6 +1113,7 @@ _LOCALES = {
         "user_unblocked": "Бұғаттан шығардым",
         "video_chunk_failed": "[{number}-дыбыс бөлігін транскрипциялау мүмкін болмады]",
         "video_download_failed": "[видеоны жүктеп алу мүмкін болмады]",
+        "video_download_failed_reason": "[видеоны жүктеп алу мүмкін болмады: {error}]",
         "video_duration_truncated": "[дыбыстың алғашқы 2 сағаты ғана транскрипцияланды]",
         "video_extract_failed": "[видеодан дыбысты шығару мүмкін болмады: {error}]",
         "video_failed": "[видео дыбысын өңдеу мүмкін болмады: {error}]",
@@ -1139,6 +1151,8 @@ _LOCALES = {
         "ask_too_many_rounds": "⚠️ Не смог разобраться за {rounds} попыток. Спроси иначе.",
         "ask_usage": "⚠️ <b>.ask</b> &lt;вопрос&gt;",
         "asknet_usage": "<b>.asknet</b> — настройка связи с бэкендом\n<code>.asknet token &lt;token&gt;</code> — токен relay (в личном чате!)\n<code>.asknet local &lt;instance_id&gt;</code> — бэкенд на этом же хосте\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> — бэкенд в tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> — проверить связь\n<code>.asknet testbot &lt;id|off&gt;</code> — тестовый канал\nТе же значения можно править в <code>.cfg ClaudeAsk</code>.",
+        "attach_status_loading": "📥 Загружаю вложение…",
+        "attach_status_transcribing": "🎙 Расшифровываю звук…",
         "auto_reply_agent_notice": "↩️ Автоответ (агент, {label}) — <b>{chat}</b>, {sender}. Ответ отправлен.",
         "auto_reply_failed": "⚠️ Не смог автоответить: {error}",
         "auto_reply_no_answer": "⚠️ Автоответ по триггеру не дождался ответа агента.",
@@ -1335,6 +1349,7 @@ _LOCALES = {
         "reply_audio_file": "[Аудиофайл «{name}», расшифровка]: {transcript}",
         "reply_file": "[Прикреплён файл: {path}]",
         "reply_file_failed": "[Файл «{name}» не удалось загрузить для анализа]",
+        "reply_file_failed_reason": "[не удалось скачать вложение: {error}]",
         "reply_image": "[Прикреплено изображение: {path}]",
         "reply_image_failed": "[Фото не удалось загрузить для анализа]",
         "reply_sticker": "[Прикреплён стикер: {path}]",
@@ -1458,6 +1473,7 @@ _LOCALES = {
         "user_unblocked": "Разблокировал",
         "video_chunk_failed": "[не удалось расшифровать фрагмент звука {number}]",
         "video_download_failed": "[не удалось скачать видео]",
+        "video_download_failed_reason": "[не удалось скачать видео: {error}]",
         "video_duration_truncated": "[расшифрованы только первые 2 часа звука]",
         "video_extract_failed": "[не удалось извлечь звук из видео: {error}]",
         "video_failed": "[не удалось обработать звук видео: {error}]",
@@ -1495,6 +1511,8 @@ _LOCALES = {
         "ask_too_many_rounds": "⚠️ Не зміг розібратися за {rounds} спроб. Запитай інакше.",
         "ask_usage": "⚠️ <b>.ask</b> &lt;питання&gt;",
         "asknet_usage": "<b>.asknet</b> — налаштування зв'язку з бекендом\n<code>.asknet token &lt;token&gt;</code> — токен relay (в особистому чаті!)\n<code>.asknet local &lt;instance_id&gt;</code> — бекенд на цьому ж хості\n<code>.asknet tailnet &lt;instance_id&gt; &lt;backend_url&gt;</code> — бекенд у tailnet\n<code>.asknet custom &lt;instance_id&gt; &lt;backend_url&gt; &lt;proxy_url|none&gt;</code>\n<code>.asknet check</code> — перевірити зв'язок\n<code>.asknet testbot &lt;id|off&gt;</code> — тестовий канал\nТі самі значення можна правити в <code>.cfg ClaudeAsk</code>.",
+        "attach_status_loading": "📥 Завантажую вкладення…",
+        "attach_status_transcribing": "🎙 Розшифровую звук…",
         "auto_reply_agent_notice": "↩️ Автовідповідь (агент, {label}) — <b>{chat}</b>, {sender}. Відповідь надіслано.",
         "auto_reply_failed": "⚠️ Не зміг автовідповісти: {error}",
         "auto_reply_no_answer": "⚠️ Автовідповідь за тригером не дочекалася відповіді агента.",
@@ -1691,6 +1709,7 @@ _LOCALES = {
         "reply_audio_file": "[Аудіофайл «{name}», розшифровка]: {transcript}",
         "reply_file": "[Прикріплено файл: {path}]",
         "reply_file_failed": "[Файл «{name}» не вдалося завантажити для аналізу]",
+        "reply_file_failed_reason": "[не вдалося завантажити вкладення: {error}]",
         "reply_image": "[Прикріплено зображення: {path}]",
         "reply_image_failed": "[Фото не вдалося завантажити для аналізу]",
         "reply_sticker": "[Прикріплено стікер: {path}]",
@@ -1814,6 +1833,7 @@ _LOCALES = {
         "user_unblocked": "Розблокував",
         "video_chunk_failed": "[не вдалося розшифрувати звуковий фрагмент {number}]",
         "video_download_failed": "[не вдалося завантажити відео]",
+        "video_download_failed_reason": "[не вдалося завантажити відео: {error}]",
         "video_duration_truncated": "[розшифровано лише перші 2 години звуку]",
         "video_extract_failed": "[не вдалося витягти звук із відео: {error}]",
         "video_failed": "[не вдалося обробити звук відео: {error}]",
@@ -1854,6 +1874,19 @@ def _t_prefix(_key):
     """The fixed start of a string, before its first placeholder -- for
     recognising a message this module produced itself."""
     return _t(_key).split("{", 1)[0]
+
+
+def _attachment_error(error):
+    """Short, single-line exception detail for attachment placeholders."""
+    return f"{type(error).__name__}: {' '.join(str(error).split())}"[:120]
+
+
+async def _attachment_status(status, key):
+    if status is not None:
+        try:
+            await status(_t(key))
+        except Exception:
+            pass
 
 
 LANGUAGE_ENDONYMS = {
@@ -3407,7 +3440,7 @@ class ClaudeAsk(loader.Module):
         except Exception as error:
             return _t("video_failed", error=error)
 
-    async def _describe_attachment(self, msg):
+    async def _describe_attachment(self, msg, status=None):
         """Returns context text describing msg's OWN media attachment
         (document/photo/video/voice/audio/sticker) -- every file type
         (text included) is downloaded and uploaded to lightrag up front,
@@ -3444,9 +3477,11 @@ class ClaudeAsk(loader.Module):
                 try:
                     source = os.path.join(workdir, "video.mp4")
                     try:
+                        await _attachment_status(status, "attach_status_loading")
                         await self._client.download_file(video, file=source)
-                    except Exception:
-                        return _t("video_download_failed")
+                    except Exception as error:
+                        logging.warning("video download failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
+                        return _t("video_download_failed_reason", error=_attachment_error(error))
                     if not os.path.isfile(source) or not os.path.getsize(source):
                         return _t("video_download_failed")
                     try:
@@ -3456,6 +3491,7 @@ class ClaudeAsk(loader.Module):
                     if not path:
                         key = "reply_stream_unsupported" if getattr(self, "_upload_stream_unsupported", None) == source else "reply_video_upload_failed"
                         return _t(key, name=name)
+                    await _attachment_status(status, "attach_status_transcribing")
                     transcript = await self._transcribe_video_file(source, workdir, duration)
                     if len(transcript) > 6000:
                         transcript = transcript[:6000] + _t("video_transcript_truncated")
@@ -3486,13 +3522,23 @@ class ClaudeAsk(loader.Module):
                 # which attributes Telegram attached.
                 mime = getattr(msg.document, "mime_type", "") or ""
                 if mime.startswith("audio/"):
-                    data = await self._client.download_file(msg.document, bytes)
+                    try:
+                        await _attachment_status(status, "attach_status_loading")
+                        data = await self._client.download_file(msg.document, bytes)
+                    except Exception as error:
+                        logging.warning("audio document download failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
+                        return _t("reply_file_failed_reason", error=_attachment_error(error))
                     transcript = await self._transcribe_voice(data, filename=fname)
                     return _t("reply_audio_file", name=fname, transcript=transcript)
                 workdir = tempfile.mkdtemp(prefix="jarvis_document_")
                 try:
                     source = os.path.join(workdir, "document")
-                    await self._client.download_file(msg.document, file=source)
+                    try:
+                        await _attachment_status(status, "attach_status_loading")
+                        await self._client.download_file(msg.document, file=source)
+                    except Exception as error:
+                        logging.warning("document download failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
+                        return _t("reply_file_failed_reason", error=_attachment_error(error))
                     if not os.path.isfile(source) or not os.path.getsize(source):
                         return _t("reply_file_failed", name=fname)
                     try:
@@ -3507,6 +3553,7 @@ class ClaudeAsk(loader.Module):
                     shutil.rmtree(workdir, ignore_errors=True)
 
             if msg.photo:
+                await _attachment_status(status, "attach_status_loading")
                 data = await self._client.download_file(msg.photo, bytes)
                 path = await self._upload_to_lightrag(data, "photo.jpg")
                 if path:
@@ -3514,15 +3561,26 @@ class ClaudeAsk(loader.Module):
                 return _t("reply_image_failed")
 
             if msg.video_note:
+                await _attachment_status(status, "attach_status_loading")
                 data = await self._client.download_file(msg.video_note, bytes)
                 transcript = await self._transcribe_video_note(data)
                 return _t("reply_video_note", transcript=transcript)
             if msg.voice:
-                data = await self._client.download_file(msg.voice, bytes)
+                try:
+                    await _attachment_status(status, "attach_status_loading")
+                    data = await self._client.download_file(msg.voice, bytes)
+                except Exception as error:
+                    logging.warning("voice download failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
+                    return _t("reply_file_failed_reason", error=_attachment_error(error))
                 transcript = await self._transcribe_voice(data)
                 return _t("reply_voice", transcript=transcript)
             if msg.audio:
-                data = await self._client.download_file(msg.audio, bytes)
+                try:
+                    await _attachment_status(status, "attach_status_loading")
+                    data = await self._client.download_file(msg.audio, bytes)
+                except Exception as error:
+                    logging.warning("audio download failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
+                    return _t("reply_file_failed_reason", error=_attachment_error(error))
                 fname = getattr(msg.audio, "title", None) or "audio.mp3"
                 transcript = await self._transcribe_voice(data, filename=fname)
                 return _t("reply_audio", name=fname, transcript=transcript)
@@ -3531,11 +3589,12 @@ class ClaudeAsk(loader.Module):
                 if path:
                     return _t("reply_sticker", path=path)
                 return _t("reply_sticker_failed")
-        except Exception:
-            pass
+        except Exception as error:
+            logging.warning("attachment failed for msg %s: %s: %s", getattr(msg, "id", None), type(error).__name__, error)
+            return _t("reply_file_failed_reason", error=_attachment_error(error))
         return None
 
-    async def _get_reply_file(self, message):
+    async def _get_reply_file(self, message, status=None):
         """Same as _describe_attachment, but for whatever `message` is a
         REPLY to, not its own attachment."""
         rid = getattr(message, "reply_to_msg_id", None)
@@ -3543,11 +3602,12 @@ class ClaudeAsk(loader.Module):
             return None
         try:
             msgs = await self._client.get_messages(message.chat_id, ids=[rid])
-            if not msgs:
-                return None
-            return await self._describe_attachment(msgs[0])
-        except Exception:
+        except Exception as error:
+            logging.warning("reply lookup failed for msg %s (reply %s): %s: %s", getattr(message, "id", None), rid, type(error).__name__, error)
             return None
+        if not msgs:
+            return None
+        return await self._describe_attachment(msgs[0], status=status)
 
     async def _read_file_from_chat(self, chat_id, filename):
         try:
@@ -6863,7 +6923,9 @@ class ClaudeAsk(loader.Module):
             # other or both; only a genuinely uncaptioned text reply has no
             # file to fetch, and _get_reply_file already returns None for
             # that (msg has no document/photo/etc to match).
-            reply_file = await self._get_reply_file(message)
+            reply_file = await self._get_reply_file(
+                message, status=lambda text: self._safe_edit(work_message, text)
+            )
             chat_history, is_delta, pending_anchor = await self._get_chat_history_delta(message)
 
             # Time is otherwise completely outside Claude's context -- a
